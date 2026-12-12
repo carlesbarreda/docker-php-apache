@@ -1,0 +1,25 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# Local build outputs and temporary files
+*.log
+tmp/
+temp/
+build/
+dist/
+
+# Do not ignore Dockerfile, README.md, LICENSE or .github/
