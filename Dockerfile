@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.2
 
 ARG PHP_VERSION=8.2
-FROM php:${PHP_VERSION}-apache
+FROM php:${PHP_VERSION}-apache-bookworm
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
 
 
@@ -25,7 +25,6 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # Install dependencies
-
 RUN set -ex; \
     \
     savedAptMark="$(apt-mark showmanual)"; \
@@ -37,34 +36,28 @@ RUN set -ex; \
 		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
     ; \
 	docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
-	# PHP 8.4: IMAP extension moved from PHP Core to PECL
-	# https://stackoverflow.com/questions/79444576/error-on-php-8-4-fpm-imap-package-install-with-dockerfile
-	# https://php.watch/versions/8.4/imap-unbundled
-	#docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
-	docker-php-ext-configure imap --with-imap-ssl --with-kerberos; \
+	docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
 	docker-php-ext-install -j$(nproc) \
-		bz2 bcmath calendar exif gd gettext intl ldap mysqli pcntl pdo_mysql pdo_pgsql imap \
+		bz2 bcmath calendar exif gd gettext imap intl ldap mysqli pcntl pdo_mysql pdo_pgsql \
 		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
-        # readline
+        #readline
 	docker-php-ext-enable opcache; \
 	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
 	# imagick workaround
 	#curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
-	#curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
-    #  && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
-    #  && phpize \
-    #  && ./configure \
-    #  && make \
-    #  && make install \
-    #  && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
-    #  && rm -rf /tmp/*; \
-	#pecl install imap; \
-	pecl install imagick; \
+	curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
+      && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
+      && phpize \
+      && ./configure \
+      && make \
+      && make install \
+      && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
+      && rm -rf /tmp/*; \
+	#pecl install imagick; \
 	pecl install igbinary; \
 	pecl install msgpack; \
 	pecl install xdebug; \
-    # imap
 	docker-php-ext-enable apcu imagick igbinary msgpack xdebug; \
 	# redis memcached
 	echo 'yes\nyes\nyes' | pecl install redis; \
