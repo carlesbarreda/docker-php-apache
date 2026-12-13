@@ -25,7 +25,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # Install dependencies
-#  libc-client-dev
+
 RUN set -ex; \
     \
     savedAptMark="$(apt-mark showmanual)"; \
@@ -33,6 +33,7 @@ RUN set -ex; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
 		libbz2-dev libicu-dev libldap2-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+        # libc-client-dev \
 		libkrb5-dev libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
 		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
     ; \
@@ -40,7 +41,7 @@ RUN set -ex; \
 	# PHP 8.4: IMAP extension moved from PHP Core to PECL
 	# https://stackoverflow.com/questions/79444576/error-on-php-8-4-fpm-imap-package-install-with-dockerfile
 	# https://php.watch/versions/8.4/imap-unbundled
-	#docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
+	docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
 	docker-php-ext-install -j$(nproc) \
 		bz2 bcmath calendar exif gd gettext intl ldap mysqli pcntl pdo_mysql pdo_pgsql \
 		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
@@ -58,12 +59,13 @@ RUN set -ex; \
     #  && make install \
     #  && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
     #  && rm -rf /tmp/*; \
-	pecl install imap; \
+	#pecl install imap; \
 	pecl install imagick; \
 	pecl install igbinary; \
 	pecl install msgpack; \
 	pecl install xdebug; \
-	docker-php-ext-enable apcu imap imagick igbinary msgpack xdebug; \
+    # imap
+	docker-php-ext-enable apcu imagick igbinary msgpack xdebug; \
 	# redis memcached
 	echo 'yes\nyes\nyes' | pecl install redis; \
 	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
