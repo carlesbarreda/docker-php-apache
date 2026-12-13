@@ -13,7 +13,7 @@ LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-p
 
 ENV DEBIAN_FRONTEND noninteractive
 
- # Persistent dependencies
+# Persistent dependencies
 RUN set -eux; \
     \
     apt-get update; \
@@ -44,17 +44,17 @@ RUN set -ex; \
 	docker-php-ext-enable opcache; \
 	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
-	# imagick workaround
-	#curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
-	curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
-      && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
-      && phpize \
-      && ./configure \
-      && make \
-      && make install \
-      && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
-      && rm -rf /tmp/*; \
-	#pecl install imagick; \
+	# # imagick workaround
+	# #curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
+	# curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
+    #   && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
+    #   && phpize \
+    #   && ./configure \
+    #   && make \
+    #   && make install \
+    #   && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
+    #   && rm -rf /tmp/*; \
+	pecl install imagick; \
 	pecl install igbinary; \
 	pecl install msgpack; \
 	pecl install xdebug; \
