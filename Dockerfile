@@ -41,11 +41,12 @@ RUN set -ex; \
 	# PHP 8.4: IMAP extension moved from PHP Core to PECL
 	# https://stackoverflow.com/questions/79444576/error-on-php-8-4-fpm-imap-package-install-with-dockerfile
 	# https://php.watch/versions/8.4/imap-unbundled
-	docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
+	#docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
+	docker-php-ext-configure imap --with-imap-ssl --with-kerberos; \
 	docker-php-ext-install -j$(nproc) \
-		bz2 bcmath calendar exif gd gettext intl ldap mysqli pcntl pdo_mysql pdo_pgsql \
+		bz2 bcmath calendar exif gd gettext intl ldap mysqli pcntl pdo_mysql pdo_pgsql imap \
 		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
-        # imap readline
+        # readline
 	docker-php-ext-enable opcache; \
 	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
