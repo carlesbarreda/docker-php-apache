@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: ['Dockerfile', '.github/workflows/build.yml']
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true
 permissions:
   contents: read
   packages: write
