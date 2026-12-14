@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+PUID="${PUID:-33}"
+PGID="${PGID:-33}"
+
+case "$PUID:$PGID" in
+    *[!0-9:]*)
+        echo "PUID/PGID invalids" >&2
+        exit 1
+        ;;
+esac
+
+if [ "$PUID" -eq 0 ] || [ "$PGID" -eq 0 ]; then
+    echo "No es permet utilitzar UID/GID 0" >&2
+    exit 1
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    if [ "$(id -g www-data)" -ne "$PGID" ]; then
+        groupmod -g "$PGID" www-data
+    fi
+
+    if [ "$(id -u www-data)" -ne "$PUID" ]; then
+        usermod -u "$PUID" www-data
+    fi
+fi
+
+exec docker-php-entrypoint "$@"

@@ -1,15 +1,10 @@
 # syntax=docker/dockerfile:1.2
 
 ARG PHP_VERSION=8.2
-FROM php:${PHP_VERSION}-apache-bookworm
+ARG DEBIAN_VERSION=bookworm
+
+FROM php:${PHP_VERSION}-apache-${DEBIAN_VERSION}
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
-
-
-# ARG VERSION
-# ARG BASEIMAGE
-# FROM php:$VERSION-fpm-$BASEIMAGE
-
-# ARG TARGETPLATFORM
 
 ENV DEBIAN_FRONTEND noninteractive
 
@@ -44,7 +39,7 @@ RUN set -ex; \
 	docker-php-ext-enable opcache; \
 	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
-	# # imagick workaround
+	# imagick workaround
 	# #curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
 	# curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
     #   && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
@@ -135,13 +130,9 @@ RUN set -ex; \
 		echo 'html_errors = Off'; \
 	} > $PHP_INI_DIR/conf.d/error-logging.ini
 
-# ARG PHP_VERSION=8.2
-# FROM php:${PHP_VERSION}-apache
-# LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
-# RUN set -eux; \
-#     apt-get update; \
-#     apt-get install -y --no-install-recommends libgmp-dev libldap2-dev libzip-dev unzip; \
-#     docker-php-ext-configure ldap --with-libdir="lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)"; \
-#     docker-php-ext-install -j"$(nproc)" gmp ldap zip; \
-#     php -r 'foreach (["gmp","ldap","zip"] as $e) { if (!extension_loaded($e)) exit(1); }'; \
-#     rm -rf /var/lib/apt/lists/*
+COPY docker-entrypoint-custom.sh /usr/local/bin/
+
+RUN chmod +x /usr/local/bin/docker-entrypoint-custom.sh
+
+ENTRYPOINT ["docker-entrypoint-custom.sh"]
+CMD ["apache2-foreground"]

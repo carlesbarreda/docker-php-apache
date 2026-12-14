@@ -15,7 +15,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3']
+        include:
+        - php: "8.2"
+          debian: bookworm
+        - php: "8.3"
+          debian: bookworm
+        #- php: "8.4"
+        #  debian: trixie
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v4
@@ -36,6 +42,7 @@ jobs:
           push: true
           build-args: |
             PHP_VERSION=${{ matrix.php }}
+            DEBIAN_VERSION=${{ matrix.debian }}
           tags: |
             ${{ vars.DOCKER_USERNAME }}/php-apache:${{ matrix.php }}-latest
             ${{ vars.DOCKER_USERNAME }}/php-apache:${{ matrix.php }}-build-${{ github.run_id }}
