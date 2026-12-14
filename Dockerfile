@@ -26,41 +26,22 @@ RUN set -ex; \
     \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-		libbz2-dev libicu-dev libldap2-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+		libbz2-dev libicu-dev libldap2-dev libldb-dev libpq-dev libxslt1-dev libzip-dev libc-client-dev \
 		libkrb5-dev libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
 		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
-        # libc-client-dev
     ; \
 	docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
-	# PHP 8.4: IMAP extension moved from PHP Core to PECL
-	# https://stackoverflow.com/questions/79444576/error-on-php-8-4-fpm-imap-package-install-with-dockerfile
-	# https://php.watch/versions/8.4/imap-unbundled
-	#docker-php-ext-configure imap --with-imap --with-imap-ssl --with-kerberos; \
 	docker-php-ext-install -j$(nproc) \
 		bz2 bcmath calendar exif gd gettext intl ldap mysqli pcntl pdo_mysql pdo_pgsql \
 		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
-        # imap !readline
 	docker-php-ext-enable opcache; \
-	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
-	# imagick workaround
-	# #curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
-	# curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/refs/tags/3.7.0.tar.gz \
-    #   && tar --strip-components=1 -xf /tmp/imagick.tar.gz \
-    #   && phpize \
-    #   && ./configure \
-    #   && make \
-    #   && make install \
-    #   && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
-    #   && rm -rf /tmp/*; \
-	#pecl install imap; \
+	pecl install imap; \
 	pecl install imagick; \
 	pecl install igbinary; \
 	pecl install msgpack; \
 	pecl install xdebug; \
-	docker-php-ext-enable apcu imagick igbinary msgpack xdebug; \
-      # imap
-	# redis memcached
+	docker-php-ext-enable apcu imap imagick igbinary msgpack xdebug; \
 	echo 'yes\nyes\nyes' | pecl install redis; \
 	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
 	docker-php-ext-enable redis memcached; \
@@ -69,10 +50,9 @@ RUN set -ex; \
 	pecl clear-cache; \
     docker-php-source delete; \
 	apt-get -y remove --purge \
-		libbz2-dev libicu-dev libldap2-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+		libbz2-dev libicu-dev libldap2-dev libldb-dev libpq-dev libxslt1-dev libzip-dev libc-client-dev \
 		libkrb5-dev libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
 		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
-        # libc-client-dev
     ; \
     \
     apt-mark auto '.*' > /dev/null; \
@@ -115,17 +95,17 @@ RUN set -ex; \
     \
     { \
         echo 'allow_url_fopen=Off'; \
-        echo 'max_execution_time=${MAX_EXECUTION_TIME}'; \
+        echo "max_execution_time=${MAX_EXECUTION_TIME}"; \
         echo 'max_input_vars=10000'; \
-        echo 'memory_limit=${MEMORY_LIMIT}'; \
-        echo 'post_max_size=${UPLOAD_LIMIT}'; \
-        echo 'upload_max_filesize=${UPLOAD_LIMIT}'; \
+        echo "memory_limit=${MEMORY_LIMIT}"; \
+        echo "post_max_size=${UPLOAD_LIMIT}"; \
+        echo "upload_max_filesize=${UPLOAD_LIMIT}"; \
     } > $PHP_INI_DIR/conf.d/phpmyadmin-misc.ini; \
     \
     # https://wordpress.org/support/article/editing-wp-config-php/#configure-error-logging
     { \
-# https://www.php.net/manual/en/errorfunc.constants.php
-# https://github.com/docker-library/wordpress/issues/420#issuecomment-517839670
+        # https://www.php.net/manual/en/errorfunc.constants.php
+        # https://github.com/docker-library/wordpress/issues/420#issuecomment-517839670
 		echo 'error_reporting = (E_ERROR | E_WARNING | E_PARSE | E_CORE_ERROR | E_CORE_WARNING | E_COMPILE_ERROR | E_COMPILE_WARNING | E_RECOVERABLE_ERROR) & ~E_NOTICE & ~E_DEPRECATED'; \
 		echo 'display_errors = Off'; \
 		echo 'display_startup_errors = Off'; \

@@ -13,7 +13,7 @@ RUN set -eux; \
     \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-# Ghostscript is required for rendering PDF previews
+        # Ghostscript is required for rendering PDF previews
         ghostscript \
         libldap-common \
     ; \
@@ -35,9 +35,7 @@ RUN set -ex; \
 	docker-php-ext-install -j$(nproc) \
 		bz2 bcmath calendar exif gd gettext imap intl ldap mysqli pcntl pdo_mysql pdo_pgsql \
 		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
-        #readline
 	docker-php-ext-enable opcache; \
-	# apcu imagick igbinary msgpack xdebug
 	echo 'no' | pecl install apcu; \
 	# imagick workaround
 	# #curl -L -o /tmp/imagick.tar.gz https://github.com/Imagick/imagick/archive/7088edc353f53c4bc644573a79cdcd67a726ae16.tar.gz \
@@ -54,7 +52,6 @@ RUN set -ex; \
 	pecl install msgpack; \
 	pecl install xdebug; \
 	docker-php-ext-enable apcu imagick igbinary msgpack xdebug; \
-	# redis memcached
 	echo 'yes\nyes\nyes' | pecl install redis; \
 	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
 	docker-php-ext-enable redis memcached; \
@@ -108,17 +105,17 @@ RUN set -ex; \
     \
     { \
         echo 'allow_url_fopen=Off'; \
-        echo 'max_execution_time=${MAX_EXECUTION_TIME}'; \
+        echo "max_execution_time=${MAX_EXECUTION_TIME}"; \
         echo 'max_input_vars=10000'; \
-        echo 'memory_limit=${MEMORY_LIMIT}'; \
-        echo 'post_max_size=${UPLOAD_LIMIT}'; \
-        echo 'upload_max_filesize=${UPLOAD_LIMIT}'; \
+        echo "memory_limit=${MEMORY_LIMIT}"; \
+        echo "post_max_size=${UPLOAD_LIMIT}"; \
+        echo "upload_max_filesize=${UPLOAD_LIMIT}"; \
     } > $PHP_INI_DIR/conf.d/phpmyadmin-misc.ini; \
     \
     # https://wordpress.org/support/article/editing-wp-config-php/#configure-error-logging
     { \
-# https://www.php.net/manual/en/errorfunc.constants.php
-# https://github.com/docker-library/wordpress/issues/420#issuecomment-517839670
+        # https://www.php.net/manual/en/errorfunc.constants.php
+        # https://github.com/docker-library/wordpress/issues/420#issuecomment-517839670
 		echo 'error_reporting = (E_ERROR | E_WARNING | E_PARSE | E_CORE_ERROR | E_CORE_WARNING | E_COMPILE_ERROR | E_COMPILE_WARNING | E_RECOVERABLE_ERROR) & ~E_NOTICE & ~E_DEPRECATED'; \
 		echo 'display_errors = Off'; \
 		echo 'display_startup_errors = Off'; \
