@@ -53,12 +53,13 @@ RUN set -ex; \
     #   && make install \
     #   && echo "extension=imagick.so" > /usr/local/etc/php/conf.d/ext-imagick.ini \
     #   && rm -rf /tmp/*; \
-	pecl install imap; \
+	#pecl install imap; \
 	pecl install imagick; \
 	pecl install igbinary; \
 	pecl install msgpack; \
 	pecl install xdebug; \
-	docker-php-ext-enable apcu imap imagick igbinary msgpack xdebug; \
+	docker-php-ext-enable apcu imagick igbinary msgpack xdebug; \
+      # imap
 	# redis memcached
 	echo 'yes\nyes\nyes' | pecl install redis; \
 	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
