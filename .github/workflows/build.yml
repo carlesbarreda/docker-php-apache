@@ -19,9 +19,9 @@ jobs:
         # - php: "8.2"
         #   debian: bookworm
         #   dockerfile: legacy
-        - php: "8.3"
-          debian: bookworm
-          dockerfile: legacy
+        # - php: "8.3"
+        #   debian: bookworm
+        #   dockerfile: legacy
         # - php: "8.4"
         #   debian: bookworm
         #   dockerfile: bookworm
