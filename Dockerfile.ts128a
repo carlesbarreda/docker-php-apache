@@ -29,7 +29,8 @@ RUN set -ex; \
         libssl-dev libkrb5-dev \
     ; \
     \
-    if [ "${DEBIAN_VERSION}" = "bookworm" ]; then \
+    . /etc/os-release; \
+    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
         apt-get install -y --no-install-recommends libc-client-dev; \
         IMAP_PREFIX="/usr"; \
     else \
@@ -91,9 +92,15 @@ RUN set -ex; \
     #pecl clear-cache; \
     docker-php-source delete; \
 	apt-get -y remove --purge \
-		libldap2-dev libonig-dev libc-client-dev \
+		libldap2-dev libonig-dev \
         libssl-dev libkrb5-dev libpam0g-dev wget ca-certificates patch \
     ; \
+    \
+    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
+        apt-get -y remove --purge \
+            libc-client-dev \
+        ; \
+    fi; \
     \
     apt-mark auto '.*' > /dev/null; \
     apt-mark manual $savedAptMark; \
