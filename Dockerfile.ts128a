@@ -65,7 +65,7 @@ RUN set -ex; \
         --with-imap-ssl \
         --with-kerberos; \
     docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
- 	docker-php-ext-install -j$(nproc) gettext ldap mbstring ima; \
+ 	docker-php-ext-install -j$(nproc) gettext ldap mbstring imap; \
     \
 	# clean
     rm -rf /usr/local/imap-2007f; \
