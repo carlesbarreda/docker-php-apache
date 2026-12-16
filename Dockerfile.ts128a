@@ -43,7 +43,9 @@ RUN set -ex; \
     done; \
     \
     # Compilació de la llibreria estàtica c-client amb suport SSL i Kerberos
-    make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
+    #make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
+    echo 'yes' | make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
+    #make slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
     \
     # Instal·lació temporal de capçaleres i llibreria estàtica
     mkdir -p /usr/local/imap-2007f/include /usr/local/imap-2007f/lib; \
