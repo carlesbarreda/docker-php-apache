@@ -60,16 +60,20 @@ RUN set -ex; \
     cd /; \
     rm -rf /usr/src/uw-imap; \
     \
-    PHP_OPENSSL=yes docker-php-ext-configure imap \
-        --with-imap=/usr/local/imap-2007f \
-        --with-imap-ssl \
-        --with-kerberos; \
+    # PHP_OPENSSL=yes docker-php-ext-configure imap \
+    #     --with-imap=/usr/local/imap-2007f \
+    #     --with-imap-ssl \
+    #     --with-kerberos; \
     docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
- 	docker-php-ext-install -j$(nproc) gettext ldap mbstring imap; \
+ 	docker-php-ext-install -j$(nproc) gettext ldap mbstring; \
+    # imap
+    \
+    printf "/usr/local/imap-2007f\n/usr\n" | PHP_OPENSSL=yes pecl install imap; \
+    docker-php-ext-enable imap; \
     \
 	# clean
     rm -rf /usr/local/imap-2007f; \
-    #pecl clear-cache; \
+    pecl clear-cache; \
     docker-php-source delete; \
 	apt-get -y remove --purge \
 		libldap2-dev libonig-dev \
