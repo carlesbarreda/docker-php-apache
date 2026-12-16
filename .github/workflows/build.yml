@@ -18,25 +18,25 @@ jobs:
         include:
         # - php: "8.2"
         #   debian: bookworm
-        #   dockerfile: Dockerfile.legacy
-        # - php: "8.3"
-        #   debian: bookworm
-        #   dockerfile: Dockerfile.legacy
+        #   dockerfile: legacy
+        - php: "8.3"
+          debian: bookworm
+          dockerfile: legacy
         # - php: "8.4"
         #   debian: bookworm
-        #   dockerfile: Dockerfile.bookworm
+        #   dockerfile: bookworm
         # - php: "8.2"
         #   debian: trixie
-        #   dockerfile: Dockerfile.trixie
+        #   dockerfile: trixie
         # - php: "8.3"
         #   debian: trixie
-        #   dockerfile: Dockerfile.trixie
+        #   dockerfile: trixie
         # - php: "8.4"
         #   debian: trixie
-        #   dockerfile: Dockerfile.trixie
+        #   dockerfile: trixie
         - php: "8.3"
           debian: trixie
-          dockerfile: Dockerfile.ts128a
+          dockerfile: ts128a
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -61,14 +61,14 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: ${{ matrix.dockerfile }}
+          file: Dockerfile.${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm/v7,linux/arm64/v8
           push: true
           build-args: |
             PHP_VERSION=${{ matrix.php }}
             DEBIAN_VERSION=${{ matrix.debian }}
           tags: |
-            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-latest
-            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ github.run_id }}
-            ghcr.io/${{ github.repository_owner }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-latest
-            ghcr.io/${{ github.repository_owner }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ github.run_id }}
+            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-latest
+            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-${{ github.run_id }}
+            ghcr.io/${{ github.repository_owner }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-latest
+            ghcr.io/${{ github.repository_owner }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-${{ github.run_id }}
