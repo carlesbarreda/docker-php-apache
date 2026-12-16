@@ -34,6 +34,9 @@ jobs:
         # - php: "8.4"
         #   debian: trixie
         #   dockerfile: trixie
+        - php: "8.3"
+          debian: trixie
+          dockerfile: ts128a
         - php: "8.4"
           debian: trixie
           dockerfile: ts128a
