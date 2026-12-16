@@ -43,10 +43,6 @@ RUN set -ex; \
     done; \
     \
     # Compilació de la llibreria estàtica c-client amb suport SSL i Kerberos
-    # #make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
-    # echo 'y' | make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
-    # #make slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl"; \
-    \
     # make -C src/osdep/unix slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
     # make slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl" || true; \
     echo 'y' | make -C src/osdep/unix slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
@@ -60,20 +56,28 @@ RUN set -ex; \
     cd /; \
     rm -rf /usr/src/uw-imap; \
     \
-    # PHP_OPENSSL=yes docker-php-ext-configure imap \
-    #     --with-imap=/usr/local/imap-2007f \
-    #     --with-imap-ssl \
-    #     --with-kerberos; \
+    # Compilem i activem IMAP manualment via phpize (compatible amb PHP 8.3, 8.4 i 8.5)
+    mkdir -p /usr/src/php-imap; \
+    cd /usr/src/php-imap; \
+    pecl download imap; \
+    tar -xf imap-*.tgz --strip-components=1; \
+    phpize; \
+    PHP_OPENSSL=yes ./configure \
+        --with-imap=/usr/local/imap-2007f \
+        --with-imap-ssl \
+        --with-kerberos; \
+    make -j$(nproc); \
+    make install; \
+    cd /; \
+    rm -rf /usr/src/php-imap; \
+    docker-php-ext-enable imap; \
+    \
     docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
  	docker-php-ext-install -j$(nproc) gettext ldap mbstring; \
-    # imap
-    \
-    printf "/usr/local/imap-2007f\n/usr\n" | PHP_OPENSSL=yes pecl install imap; \
-    docker-php-ext-enable imap; \
     \
 	# clean
     rm -rf /usr/local/imap-2007f; \
-    pecl clear-cache; \
+    #pecl clear-cache; \
     docker-php-source delete; \
 	apt-get -y remove --purge \
 		libldap2-dev libonig-dev \
