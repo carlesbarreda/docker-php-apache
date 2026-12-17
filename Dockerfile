@@ -67,7 +67,9 @@ RUN set -ex; \
     \
     fi; \
     \
-    docker-php-source extract; \
+    #docker-php-source extract; \
+    ls -lAh /usr/src/php/ext/imap; \
+    exit -1; \
     if [ -d /usr/src/php/ext/imap/config.m4 ]; then \
         PHP_OPENSSL=yes docker-php-ext-configure imap \
             --with-imap="$IMAP_PREFIX" \
