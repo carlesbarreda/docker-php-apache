@@ -22,10 +22,6 @@ RUN set -eux; \
     ; \
     rm -rf /var/lib/apt/lists/*
 
-# Build IMAP via phpize (compatible with PHP 8.2, 8.3, 8.4 i 8.5)
-        # make -C src/osdep/unix slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
-        # make slx SSLTYPE=unix.nopwd EXTRACFLAGS="-fPIC -I/usr/include/openssl" || true; \
-
 RUN set -ex; \
     \
     savedAptMark="$(apt-mark showmanual)"; \
@@ -113,24 +109,12 @@ RUN set -ex; \
     ; \
     \
     if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
-        apt-get -y remove --purge \
-            libc-client-dev \
-        ; \
+        apt-get -y remove --purge libc-client-dev; \
     else \
         rm -rf /usr/local/imap-2007f; \
         apt-get -y remove --purge libpam0g-dev wget patch; \
     fi; \
     \
-    # apt-mark auto '.*' > /dev/null; \
-    # apt-mark manual $savedAptMark; \
-    # ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
-    #     | awk '/=>/ { print $3 }' \
-    #     | sort -u \
-    #     | xargs -r dpkg-query -S \
-    #     | cut -d: -f1 \
-    #     | sort -u \
-    #     | xargs -rt apt-mark manual; \
-    # \
     ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
         | awk '/=>/ { print $3 }' \
         | sort -u \
