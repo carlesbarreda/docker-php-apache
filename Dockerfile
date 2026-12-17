@@ -136,6 +136,7 @@ RUN set -ex; \
 
 ENV MAX_EXECUTION_TIME=600
 ENV MEMORY_LIMIT=512M
+ENV OPCACHE_MEMORY=128
 ENV UPLOAD_LIMIT=2048K
 ENV TZ=Europe/Madrid
 
@@ -149,7 +150,7 @@ RUN set -ex; \
     } >> /etc/ldap/ldap.conf; \
     \
     { \
-        echo 'opcache.memory_consumption=128'; \
+        echo 'opcache.memory_consumption=${OPCACHE_MEMORY}'; \
         echo 'opcache.interned_strings_buffer=8'; \
         echo 'opcache.max_accelerated_files=4000'; \
         echo 'opcache.revalidate_freq=2'; \
@@ -161,14 +162,14 @@ RUN set -ex; \
     } > $PHP_INI_DIR/conf.d/session-strict.ini; \
     \
     { \
-        echo "date.timezone = ${TZ}"; \
+        echo 'date.timezone = ${TZ}'; \
         echo 'session.auto_start = 0'; \
         echo 'allow_url_fopen=Off'; \
-        echo "max_execution_time=${MAX_EXECUTION_TIME}"; \
+        echo 'max_execution_time=${MAX_EXECUTION_TIME}'; \
         echo 'max_input_vars=10000'; \
-        echo "memory_limit=${MEMORY_LIMIT}"; \
-        echo "post_max_size=${UPLOAD_LIMIT}"; \
-        echo "upload_max_filesize=${UPLOAD_LIMIT}"; \
+        echo 'memory_limit=${MEMORY_LIMIT}'; \
+        echo 'post_max_size=${UPLOAD_LIMIT}'; \
+        echo 'upload_max_filesize=${UPLOAD_LIMIT}'; \
     } > $PHP_INI_DIR/conf.d/php-misc.ini; \
     \
     { \
