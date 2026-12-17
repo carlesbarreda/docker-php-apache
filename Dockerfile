@@ -121,12 +121,22 @@ RUN set -ex; \
         apt-get -y remove --purge libpam0g-dev wget patch; \
     fi; \
     \
-    apt-mark auto '.*' > /dev/null; \
-    apt-mark manual $savedAptMark; \
+    # apt-mark auto '.*' > /dev/null; \
+    # apt-mark manual $savedAptMark; \
+    # ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
+    #     | awk '/=>/ { print $3 }' \
+    #     | sort -u \
+    #     | xargs -r dpkg-query -S \
+    #     | cut -d: -f1 \
+    #     | sort -u \
+    #     | xargs -rt apt-mark manual; \
+    # \
     ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
         | awk '/=>/ { print $3 }' \
         | sort -u \
-        | xargs -r dpkg-query -S \
+        | while read -r lib; do \
+            dpkg-query -S "$(readlink -f "$lib")" 2>/dev/null || dpkg-query -S "$lib" 2>/dev/null || true; \
+        done \
         | cut -d: -f1 \
         | sort -u \
         | xargs -rt apt-mark manual; \
