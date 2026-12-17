@@ -67,20 +67,28 @@ RUN set -ex; \
     \
     fi; \
     \
-    mkdir -p /usr/src/php-imap; \
-    cd /usr/src/php-imap; \
-    pecl download imap; \
-    tar -xf imap-*.tgz --strip-components=1; \
-    phpize; \
-    PHP_OPENSSL=yes ./configure \
-        --with-imap="$IMAP_PREFIX" \
-        --with-imap-ssl \
-        --with-kerberos; \
-    make -j$(nproc); \
-    make install; \
-    cd /; \
-    rm -rf /usr/src/php-imap; \
-    docker-php-ext-enable imap; \
+    if [ -d /usr/src/php/ext/imap ] || docker-php-source extract && [ -d /usr/src/php/ext/imap ]; then \
+        PHP_OPENSSL=yes docker-php-ext-configure imap \
+            --with-imap="$IMAP_PREFIX" \
+            --with-imap-ssl \
+            --with-kerberos; \
+        docker-php-ext-install -j$(nproc) imap; \
+    else \
+        mkdir -p /usr/src/php-imap; \
+        cd /usr/src/php-imap; \
+        pecl download imap; \
+        tar -xf imap-*.tgz --strip-components=1; \
+        phpize; \
+        PHP_OPENSSL=yes ./configure \
+            --with-imap="$IMAP_PREFIX" \
+            --with-imap-ssl \
+            --with-kerberos; \
+        make -j$(nproc); \
+        make install; \
+        cd /; \
+        rm -rf /usr/src/php-imap; \
+        docker-php-ext-enable imap; \
+    fi; \
     \
 	docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
     docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
