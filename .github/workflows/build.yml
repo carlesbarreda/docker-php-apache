@@ -16,24 +16,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        # - php: "8.2"
-        #   debian: bookworm
-        #   variant: apache
-        # - php: "8.3"
-        #   debian: bookworm
-        #   variant: apache
-        # - php: "8.4"
-        #   debian: bookworm
-        #   variant: apache
-        # - php: "8.2"
-        #   debian: trixie
-        #   variant: apache
-        # - php: "8.3"
-        #   debian: trixie
-        #   variant: apache
-        # - php: "8.4"
-        #   debian: trixie
-        #   variant: apache
+        - php: "8.2"
+          debian: bookworm
+          variant: apache
+        - php: "8.3"
+          debian: bookworm
+          variant: apache
+        - php: "8.4"
+          debian: bookworm
+          variant: apache
+        - php: "8.2"
+          debian: trixie
+          variant: apache
+        - php: "8.3"
+          debian: trixie
+          variant: apache
+        - php: "8.4"
+          debian: trixie
+          variant: apache
         # - - - - - - - - - - - 
         # - php: "8.2"
         #   debian: bookworm
@@ -41,18 +41,18 @@ jobs:
         # - php: "8.3"
         #   debian: bookworm
         #   variant: fpm
-        - php: "8.4"
-          debian: bookworm
-          variant: fpm
+        # - php: "8.4"
+        #   debian: bookworm
+        #   variant: fpm
         # - php: "8.2"
         #   debian: trixie
         #   variant: fpm
         # - php: "8.3"
         #   debian: trixie
         #   variant: fpm
-        - php: "8.4"
-          debian: trixie
-          variant: fpm
+        # - php: "8.4"
+        #   debian: trixie
+        #   variant: fpm
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
