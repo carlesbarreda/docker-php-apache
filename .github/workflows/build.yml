@@ -22,16 +22,19 @@ jobs:
         # - php: "8.3"
         #   debian: bookworm
         #   variant: apache
-        - php: "8.4"
-          debian: bookworm
-          variant: apache
+        # - php: "8.4"
+        #   debian: bookworm
+        #   variant: apache
         # - php: "8.2"
         #   debian: trixie
         #   variant: apache
         # - php: "8.3"
         #   debian: trixie
         #   variant: apache
-        - php: "8.4"
+        # - php: "8.4"
+        #   debian: trixie
+        #   variant: apache
+        - php: "8.5"
           debian: trixie
           variant: apache
     steps:
