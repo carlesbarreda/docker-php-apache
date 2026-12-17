@@ -88,7 +88,6 @@ RUN set -ex; \
  	docker-php-ext-install -j$(nproc) gettext ldap mbstring; \
     \
 	# clean
-    rm -rf /usr/local/imap-2007f; \
     #pecl clear-cache; \
     docker-php-source delete; \
 	apt-get -y remove --purge \
@@ -100,6 +99,8 @@ RUN set -ex; \
         apt-get -y remove --purge \
             libc-client-dev \
         ; \
+    else \
+        rm -rf /usr/local/imap-2007f; \
     fi; \
     \
     apt-mark auto '.*' > /dev/null; \

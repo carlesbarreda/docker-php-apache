@@ -5,7 +5,7 @@ on:
     - cron: '17 4 * * 1'
   push:
     branches: [main]
-    paths: ['Dockerfile*', '.github/workflows/build.yml']
+    paths: ['Dockerfile', 'docker-entrypoint-custom.sh', '.github/workflows/build.yml']
 permissions:
   contents: read
   packages: write
@@ -18,28 +18,22 @@ jobs:
         include:
         # - php: "8.2"
         #   debian: bookworm
-        #   dockerfile: legacy
+        #   variant: apache
         # - php: "8.3"
         #   debian: bookworm
-        #   dockerfile: legacy
-        # - php: "8.4"
-        #   debian: bookworm
-        #   dockerfile: bookworm
+        #   variant: apache
+        - php: "8.4"
+          debian: bookworm
+          variant: apache
         # - php: "8.2"
         #   debian: trixie
-        #   dockerfile: trixie
+        #   variant: apache
         # - php: "8.3"
         #   debian: trixie
-        #   dockerfile: trixie
-        # - php: "8.4"
-        #   debian: trixie
-        #   dockerfile: trixie
-        - php: "8.3"
-          debian: trixie
-          dockerfile: ts128a
+        #   variant: apache
         - php: "8.4"
           debian: trixie
-          dockerfile: ts128a
+          variant: apache
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -58,20 +52,23 @@ jobs:
         run: |
           VERSION=$(docker run --rm \
             --platform linux/amd64 \
-            php:${{ matrix.php }}-apache-${{ matrix.debian }} \
+            php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }} \
             php -r 'echo PHP_VERSION;')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: Dockerfile.${{ matrix.dockerfile }}
-          platforms: linux/amd64,linux/arm/v7,linux/arm64/v8
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64/v8
           push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           build-args: |
             PHP_VERSION=${{ matrix.php }}
+            PHP_VARIANT=${{ matrix.variant }}
             DEBIAN_VERSION=${{ matrix.debian }}
           tags: |
-            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-latest
-            ${{ vars.DOCKER_USERNAME }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-${{ github.run_id }}
-            ghcr.io/${{ github.repository_owner }}/php-apache:${{ matrix.php }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-latest
-            ghcr.io/${{ github.repository_owner }}/php-apache:${{ steps.php_version.outputs.version }}-${{ matrix.debian }}-${{ matrix.dockerfile }}-${{ github.run_id }}
+            ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }}-latest
+            ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.debian }}-${{ github.run_id }}
+            ghcr.io/${{ github.repository_owner }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }}-latest
+            ghcr.io/${{ github.repository_owner }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.debian }}-${{ github.run_id }}

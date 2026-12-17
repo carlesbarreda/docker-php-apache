@@ -24,6 +24,9 @@ if [ "$(id -u)" -eq 0 ]; then
     if [ "$(id -u www-data)" -ne "$PUID" ]; then
         usermod -u "$PUID" www-data
     fi
+
+    [ -d /var/lib/php/sessions ] && chown -R www-data:www-data /var/lib/php/sessions
+    [ -d /var/run/apache2 ] && chown -R www-data:www-data /var/run/apache2
 fi
 
 exec docker-php-entrypoint "$@"
