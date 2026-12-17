@@ -189,4 +189,4 @@ COPY docker-entrypoint-custom.sh /usr/local/bin/
 RUN if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi; \
     chmod +x /usr/local/bin/docker-entrypoint-custom.sh
 
-#ENTRYPOINT ["docker-entrypoint-custom.sh"]
+ENTRYPOINT ["docker-entrypoint-custom.sh"]

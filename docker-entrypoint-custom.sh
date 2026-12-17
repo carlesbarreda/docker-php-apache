@@ -29,4 +29,14 @@ if [ "$(id -u)" -eq 0 ]; then
     [ -d /var/run/apache2 ] && chown -R www-data:www-data /var/run/apache2
 fi
 
+if [ "$#" -eq 0 ]; then
+    if command -v apache2-foreground >/dev/null 2>&1; then
+        set -- apache2-foreground
+    elif command -v php-fpm >/dev/null 2>&1; then
+        set -- php-fpm
+    else
+        set -- php -a
+    fi
+fi
+
 exec docker-php-entrypoint "$@"
