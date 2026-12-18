@@ -2,9 +2,9 @@
 
 ARG PHP_VERSION=8.4
 ARG PHP_VARIANT=apache
-ARG DEBIAN_VERSION=trixie
+ARG OS_VARIANT=trixie
 
-FROM php:${PHP_VERSION}-${PHP_VARIANT}-${DEBIAN_VERSION}
+FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
 

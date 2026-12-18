@@ -16,43 +16,68 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - php: "8.2"
-          debian: bookworm
-          variant: apache
-        - php: "8.3"
-          debian: bookworm
-          variant: apache
-        - php: "8.4"
-          debian: bookworm
-          variant: apache
-        - php: "8.2"
-          debian: trixie
-          variant: apache
-        - php: "8.3"
-          debian: trixie
-          variant: apache
-        - php: "8.4"
-          debian: trixie
-          variant: apache
-        # - - - - - - - - - - - 
         # - php: "8.2"
-        #   debian: bookworm
-        #   variant: fpm
+        #   variant: apache
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
         # - php: "8.3"
-        #   debian: bookworm
-        #   variant: fpm
+        #   variant: apache
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
         # - php: "8.4"
-        #   debian: bookworm
-        #   variant: fpm
+        #   variant: apache
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
         # - php: "8.2"
-        #   debian: trixie
-        #   variant: fpm
+        #   variant: apache
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
         # - php: "8.3"
-        #   debian: trixie
-        #   variant: fpm
+        #   variant: apache
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
         # - php: "8.4"
-        #   debian: trixie
+        #   variant: apache
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
+        # # - - - - - - - - - - - 
+        # - php: "8.2"
         #   variant: fpm
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
+        # - php: "8.3"
+        #   variant: fpm
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
+        # - php: "8.4"
+        #   variant: fpm
+        #   os_variant: bookworm
+        #   dockerfile: Dockerfile
+        # - php: "8.2"
+        #   variant: fpm
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
+        # - php: "8.3"
+        #   variant: fpm
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
+        # - php: "8.4"
+        #   variant: fpm
+        #   os_variant: trixie
+        #   dockerfile: Dockerfile
+        # # - - - - - - - - - - - 
+        - php: "8.2"
+          variant: fpm
+          os_variant: alpine
+          dockerfile: Dockerfile.alpine
+        - php: "8.3"
+          variant: fpm
+          os_variant: alpine
+          dockerfile: Dockerfile.alpine
+        - php: "8.4"
+          variant: fpm
+          os_variant: alpine
+          dockerfile: Dockerfile.alpine
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -71,13 +96,13 @@ jobs:
         run: |
           VERSION=$(docker run --rm \
             --platform linux/amd64 \
-            php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }} \
+            php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.os_variant }} \
             php -r 'echo PHP_VERSION;')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: Dockerfile
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm64/v8
           push: true
           cache-from: type=gha
@@ -85,9 +110,9 @@ jobs:
           build-args: |
             PHP_VERSION=${{ matrix.php }}
             PHP_VARIANT=${{ matrix.variant }}
-            DEBIAN_VERSION=${{ matrix.debian }}
+            OS_VARIANT=${{ matrix.os_variant }}
           tags: |
-            ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }}-latest
-            ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.debian }}-${{ github.run_id }}
-            ghcr.io/${{ github.repository_owner }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.debian }}-latest
-            ghcr.io/${{ github.repository_owner }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.debian }}-${{ github.run_id }}
+            ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.os_variant }}-latest
+            ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.os_variant }}-${{ github.run_id }}
+            ghcr.io/${{ github.repository_owner }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.os_variant }}-latest
+            ghcr.io/${{ github.repository_owner }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.os_variant }}-${{ github.run_id }}
