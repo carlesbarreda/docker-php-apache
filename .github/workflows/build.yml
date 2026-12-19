@@ -34,6 +34,7 @@ jobs:
         #   tag_variant: apache-bookworm
         #   with_nginx: false
         #   dockerfile: Dockerfile
+        # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: apache
         #   os_variant: trixie
@@ -71,6 +72,7 @@ jobs:
         #   tag_variant: fpm-bookworm
         #   with_nginx: false
         #   dockerfile: Dockerfile
+        # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: trixie
@@ -96,37 +98,37 @@ jobs:
         #   tag_variant: fpm-alpine
         #   with_nginx: false
         #   dockerfile: Dockerfile.alpine
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: fpm-alpine
-        #   with_nginx: false
-        #   dockerfile: Dockerfile.alpine
-        # - php: "8.4"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: fpm-alpine
-        #   with_nginx: false
-        #   dockerfile: Dockerfile.alpine
-        # # - - - - - - - - - - - 
-        - php: "8.2"
+        - php: "8.3"
           variant: fpm
           os_variant: alpine
-          tag_variant: nginx
-          with_nginx: true
+          tag_variant: fpm-alpine
+          with_nginx: false
           dockerfile: Dockerfile.alpine
+        # - php: "8.4"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: fpm-alpine
+        #   with_nginx: false
+        #   dockerfile: Dockerfile.alpine
+        # # - - - - - - - - - - - 
+        # - php: "8.2"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: nginx
+        #   with_nginx: true
+        #   dockerfile: Dockerfile.alpine
         - php: "8.3"
           variant: fpm
           os_variant: alpine
           tag_variant: nginx
           with_nginx: true
           dockerfile: Dockerfile.alpine
-        - php: "8.4"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: nginx
-          with_nginx: true
-          dockerfile: Dockerfile.alpine
+        # - php: "8.4"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: nginx
+        #   with_nginx: true
+        #   dockerfile: Dockerfile.alpine
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -160,6 +162,7 @@ jobs:
             PHP_VERSION=${{ matrix.php }}
             PHP_VARIANT=${{ matrix.variant }}
             OS_VARIANT=${{ matrix.os_variant }}
+            WITH_NGINX=${{ matrix.with_nginx }}
           tags: |
             ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.tag_variant }}-latest
             ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.tag_variant }}-${{ github.run_id }}

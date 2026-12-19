@@ -1,14 +1,16 @@
 # syntax=docker/dockerfile:1.2
 
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.3
 ARG PHP_VARIANT=apache
 ARG OS_VARIANT=trixie
+ARG WITH_NGINX=false
 
 FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
 
 ARG PHP_VARIANT
+ARG WITH_NGINX
 
 ENV DEBIAN_FRONTEND=noninteractive
 

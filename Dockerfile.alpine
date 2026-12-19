@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.2
 
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.3
 ARG PHP_VARIANT=fpm
 ARG OS_VARIANT=alpine
-ARG WITH_NGINX=false
+ARG WITH_NGINX=true
 
 FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 
