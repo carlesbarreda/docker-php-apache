@@ -10,11 +10,12 @@ FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
 
 ARG PHP_VARIANT
+ARG OS_VARIANT
 ARG WITH_NGINX
 
 RUN set -eux; \
     \
-    if [ "${WITH_NGINX}" = "true" ]; then \
+    if [ "${OS_VARIANT}" = "alpine" ]; then \
         \
         apk add --no-cache \
             bash sed ghostscript imagemagick tzdata \
@@ -77,7 +78,7 @@ RUN set -eux; \
 
 RUN set -ex; \
     \
-    if [ "${WITH_NGINX}" = "true" ]; then \
+    if [ "${OS_VARIANT}" = "alpine" ]; then \
         \
         apk add --no-cache --virtual .build-deps \
             $PHPIZE_DEPS \
