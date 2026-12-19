@@ -19,64 +19,113 @@ jobs:
         # - php: "8.2"
         #   variant: apache
         #   os_variant: bookworm
+        #   tag_variant: apache-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.3"
         #   variant: apache
         #   os_variant: bookworm
+        #   tag_variant: apache-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.4"
         #   variant: apache
         #   os_variant: bookworm
+        #   tag_variant: apache-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.2"
         #   variant: apache
         #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.3"
         #   variant: apache
         #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.4"
         #   variant: apache
         #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: bookworm
+        #   tag_variant: fpm-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.3"
         #   variant: fpm
         #   os_variant: bookworm
+        #   tag_variant: fpm-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: bookworm
+        #   tag_variant: fpm-bookworm
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: trixie
+        #   tag_variant: fpm-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.3"
         #   variant: fpm
         #   os_variant: trixie
+        #   tag_variant: fpm-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: trixie
+        #   tag_variant: fpm-trixie
+        #   with_nginx: false
         #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         - php: "8.2"
           variant: fpm
           os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
           dockerfile: Dockerfile.alpine
         - php: "8.3"
           variant: fpm
           os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
           dockerfile: Dockerfile.alpine
         - php: "8.4"
           variant: fpm
           os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
+          dockerfile: Dockerfile.alpine
+        # # - - - - - - - - - - - 
+        - php: "8.2"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx
+          with_nginx: true
+          dockerfile: Dockerfile.alpine
+        - php: "8.3"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx
+          with_nginx: true
+          dockerfile: Dockerfile.alpine
+        - php: "8.4"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx
+          with_nginx: true
           dockerfile: Dockerfile.alpine
     steps:
       - uses: actions/checkout@v5
@@ -112,7 +161,7 @@ jobs:
             PHP_VARIANT=${{ matrix.variant }}
             OS_VARIANT=${{ matrix.os_variant }}
           tags: |
-            ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.os_variant }}-latest
-            ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.os_variant }}-${{ github.run_id }}
-            ghcr.io/${{ github.repository_owner }}/php:${{ matrix.php }}-${{ matrix.variant }}-${{ matrix.os_variant }}-latest
-            ghcr.io/${{ github.repository_owner }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.variant }}-${{ matrix.os_variant }}-${{ github.run_id }}
+            ${{ vars.DOCKER_USERNAME }}/php:${{ matrix.php }}-${{ matrix.tag_variant }}-latest
+            ${{ vars.DOCKER_USERNAME }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.tag_variant }}-${{ github.run_id }}
+            ghcr.io/${{ github.repository_owner }}/php:${{ matrix.php }}-${{ matrix.tag_variant }}-latest
+            ghcr.io/${{ github.repository_owner }}/php:${{ steps.php_version.outputs.version }}-${{ matrix.tag_variant }}-${{ github.run_id }}

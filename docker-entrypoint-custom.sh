@@ -27,10 +27,17 @@ if [ "$(id -u)" -eq 0 ]; then
 
     [ -d /var/lib/php/sessions ] && chown -R www-data:www-data /var/lib/php/sessions
     [ -d /var/run/apache2 ] && chown -R www-data:www-data /var/run/apache2
+    [ -d /var/lib/nginx ] && chown -R www-data:www-data /var/lib/nginx
+    [ -d /var/log/nginx ] && chown -R www-data:www-data /var/log/nginx
 fi
 
 if [ "$#" -eq 0 ]; then
-    if command -v apache2-foreground >/dev/null 2>&1; then
+    if command -v nginx >/dev/null 2>&1 && command -v php-fpm >/dev/null 2>&1; then
+        # Assegurem el directori del socket i arrenquem PHP-FPM en segon pla
+        mkdir -p /var/run
+        php-fpm -D
+        set -- nginx -g "daemon off;"
+    elif command -v apache2-foreground >/dev/null 2>&1; then
         set -- apache2-foreground
     elif command -v php-fpm >/dev/null 2>&1; then
         set -- php-fpm
