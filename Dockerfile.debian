@@ -1,0 +1,197 @@
+# syntax=docker/dockerfile:1.2
+
+ARG PHP_VERSION=8.3
+ARG PHP_VARIANT=apache
+ARG OS_VARIANT=trixie
+ARG WITH_NGINX=false
+
+FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
+
+LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
+
+ARG PHP_VARIANT
+ARG WITH_NGINX
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN set -eux; \
+    \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        ghostscript \
+        libldap-common \
+        ldap-utils \
+    ; \
+    rm -rf /var/lib/apt/lists/*
+
+RUN set -ex; \
+    \
+    savedAptMark="$(apt-mark showmanual)"; \
+    \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+		libldap2-dev libonig-dev libssl-dev libkrb5-dev \
+		libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+		libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
+		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
+    ; \
+    \
+    . /etc/os-release; \
+    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
+        apt-get install -y --no-install-recommends libc-client-dev; \
+        IMAP_PREFIX="/usr"; \
+    else \
+        apt-get install -y --no-install-recommends \
+            libpam0g-dev wget ca-certificates patch \
+        ; \
+        \
+        mkdir -p /usr/src/uw-imap; \
+        cd /usr/src/uw-imap; \
+        wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg.orig.tar.gz; \
+        wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
+        tar -xf uw-imap_2007f~dfsg.orig.tar.gz --strip-components=1; \
+        tar -xf uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
+        \
+        for p in $(cat debian/patches/series); do \
+            patch -p1 < "debian/patches/$p"; \
+        done; \
+        \
+        echo 'y' | make -C src/osdep/unix slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
+        echo 'y' | make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || true; \
+        test -f c-client/c-client.a; \
+        \
+        mkdir -p /usr/local/imap-2007f/include /usr/local/imap-2007f/lib; \
+        cp c-client/*.h /usr/local/imap-2007f/include/; \
+        cp c-client/c-client.a /usr/local/imap-2007f/lib/libc-client.a; \
+        cd /; \
+        rm -rf /usr/src/uw-imap; \
+        IMAP_PREFIX="/usr/local/imap-2007f"; \
+    \
+    fi; \
+    \
+    docker-php-source extract; \
+    if [ -f /usr/src/php/ext/imap/config.m4 ]; then \
+        PHP_OPENSSL=yes docker-php-ext-configure imap \
+            --with-imap="$IMAP_PREFIX" \
+            --with-imap-ssl \
+            --with-kerberos; \
+        docker-php-ext-install -j$(nproc) imap; \
+    else \
+        mkdir -p /usr/src/php-imap; \
+        cd /usr/src/php-imap; \
+        pecl download imap; \
+        tar -xf imap-*.tgz --strip-components=1; \
+        phpize; \
+        PHP_OPENSSL=yes ./configure \
+            --with-imap="$IMAP_PREFIX" \
+            --with-imap-ssl \
+            --with-kerberos; \
+        make -j$(nproc); \
+        make install; \
+        cd /; \
+        rm -rf /usr/src/php-imap; \
+        docker-php-ext-enable imap; \
+    fi; \
+    \
+	docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
+    docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
+	docker-php-ext-install -j$(nproc) \
+		bz2 bcmath calendar exif gd gettext intl ldap mbstring mysqli pcntl pdo_mysql pdo_pgsql \
+		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
+	docker-php-ext-enable opcache || true; \
+	echo 'no' | pecl install apcu; \
+	pecl install imagick; \
+	pecl install igbinary; \
+	pecl install msgpack; \
+	docker-php-ext-enable apcu imagick igbinary msgpack; \
+	pecl install xdebug && docker-php-ext-enable xdebug || true; \
+	echo 'yes\nyes\nyes' | pecl install redis; \
+	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
+	docker-php-ext-enable redis memcached; \
+    \
+	pecl clear-cache; \
+    rm -rf /tmp/pear; \
+    docker-php-source delete; \
+	apt-get -y remove --purge \
+		libldap2-dev libonig-dev libssl-dev libkrb5-dev \
+		libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+		libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
+		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
+    ; \
+    \
+    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
+        apt-get -y remove --purge libc-client-dev; \
+    else \
+        rm -rf /usr/local/imap-2007f; \
+        apt-get -y remove --purge libpam0g-dev wget patch; \
+    fi; \
+    \
+    ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
+        | awk '/=>/ { print $3 }' \
+        | sort -u \
+        | while read -r lib; do \
+            dpkg-query -S "$(readlink -f "$lib")" 2>/dev/null || dpkg-query -S "$lib" 2>/dev/null || true; \
+        done \
+        | cut -d: -f1 \
+        | sort -u \
+        | xargs -rt apt-mark manual; \
+    \
+    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
+    rm -rf /var/lib/apt/lists/*
+
+ENV MAX_EXECUTION_TIME=600
+ENV MEMORY_LIMIT=512M
+ENV OPCACHE_MEMORY=128
+ENV UPLOAD_LIMIT=2048K
+ENV TZ=Europe/Madrid
+
+RUN set -ex; \
+    \
+    ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone; \
+    \
+    { \
+        echo ''; \
+        echo 'TLS_REQCERT demand'; \
+    } >> /etc/ldap/ldap.conf; \
+    \
+    { \
+        echo 'opcache.memory_consumption=${OPCACHE_MEMORY}'; \
+        echo 'opcache.interned_strings_buffer=8'; \
+        echo 'opcache.max_accelerated_files=4000'; \
+        echo 'opcache.revalidate_freq=2'; \
+    } > $PHP_INI_DIR/conf.d/opcache-recommended.ini; \
+    \
+    { \
+        echo 'session.cookie_httponly=1'; \
+        echo 'session.use_strict_mode=1'; \
+    } > $PHP_INI_DIR/conf.d/session-strict.ini; \
+    \
+    { \
+        echo 'date.timezone = ${TZ}'; \
+        echo 'session.auto_start = 0'; \
+        echo 'allow_url_fopen=Off'; \
+        echo 'max_execution_time=${MAX_EXECUTION_TIME}'; \
+        echo 'max_input_vars=10000'; \
+        echo 'memory_limit=${MEMORY_LIMIT}'; \
+        echo 'post_max_size=${UPLOAD_LIMIT}'; \
+        echo 'upload_max_filesize=${UPLOAD_LIMIT}'; \
+    } > $PHP_INI_DIR/conf.d/php-misc.ini; \
+    \
+    { \
+		echo 'error_reporting = (E_ERROR | E_WARNING | E_PARSE | E_CORE_ERROR | E_CORE_WARNING | E_COMPILE_ERROR | E_COMPILE_WARNING | E_RECOVERABLE_ERROR) & ~E_NOTICE & ~E_DEPRECATED'; \
+		echo 'display_errors = Off'; \
+		echo 'display_startup_errors = Off'; \
+		echo 'log_errors = On'; \
+		echo 'error_log = /dev/stderr'; \
+		echo 'log_errors_max_len = 1024'; \
+		echo 'ignore_repeated_errors = On'; \
+		echo 'ignore_repeated_source = Off'; \
+		echo 'html_errors = Off'; \
+    } > $PHP_INI_DIR/conf.d/error-logging.ini
+
+COPY docker-entrypoint-custom.sh /usr/local/bin/
+
+RUN if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi; \
+    chmod +x /usr/local/bin/docker-entrypoint-custom.sh
+
+ENTRYPOINT ["docker-entrypoint-custom.sh"]

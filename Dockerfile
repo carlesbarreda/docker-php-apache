@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.2
 
 ARG PHP_VERSION=8.3
-ARG PHP_VARIANT=apache
-ARG OS_VARIANT=trixie
-ARG WITH_NGINX=false
+ARG PHP_VARIANT=fpm
+ARG OS_VARIANT=alpine
+ARG WITH_NGINX=true
 
 FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 
@@ -12,132 +12,252 @@ LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-p
 ARG PHP_VARIANT
 ARG WITH_NGINX
 
-ENV DEBIAN_FRONTEND=noninteractive
-
 RUN set -eux; \
     \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-        ghostscript \
-        libldap-common \
-        ldap-utils \
-    ; \
-    rm -rf /var/lib/apt/lists/*
+    if [ "${WITH_NGINX}" = "true" ]; then \
+        \
+        apk add --no-cache \
+            bash sed ghostscript imagemagick tzdata \
+            libbz2 libintl icu-libs libldap libpq libxslt libzip c-client freetype libpng libjpeg-turbo \
+            libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
+            openldap-clients shadow \
+        ; \
+        if [ "${WITH_NGINX}" = "true" ]; then \
+            apk add --no-cache nginx; \
+            { \
+                echo '[www]'; \
+                echo 'user = www-data'; \
+                echo 'group = www-data'; \
+                echo 'listen = /var/run/php-fpm.sock'; \
+                echo 'listen.owner = www-data'; \
+                echo 'listen.group = www-data'; \
+                echo 'listen.mode = 0660'; \
+                echo 'pm = ondemand'; \
+                echo 'pm.max_children = 10'; \
+                echo 'pm.process_idle_timeout = 10s'; \
+                echo 'pm.max_requests = 500'; \
+            } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
+            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
+            mkdir -p /etc/nginx/http.d /var/www/html; \
+            { \
+                echo 'server {'; \
+                echo '    listen 80 default_server;'; \
+                echo '    listen [::]:80 default_server;'; \
+                echo '    server_name _;'; \
+                echo '    root /var/www/html;'; \
+                echo '    index index.php index.html;'; \
+                echo '    client_max_body_size 20M;'; \
+                echo '    location / {'; \
+                echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+                echo '    }'; \
+                echo '    location ~ \.php$ {'; \
+                echo '        try_files $uri =404;'; \
+                echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+                echo '        fastcgi_index index.php;'; \
+                echo '        include fastcgi_params;'; \
+                echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+                echo '        fastcgi_read_timeout 600s;'; \
+                echo '    }'; \
+                echo '    location ~ /\. { deny all; }'; \
+                echo '}'; \
+            } > /etc/nginx/http.d/default.conf; \
+        fi; \
+        \
+    else \
+        \
+        apt-get update; \
+        apt-get install -y --no-install-recommends \
+            ghostscript \
+            libldap-common \
+            ldap-utils \
+        ; \
+        rm -rf /var/lib/apt/lists/*; \
+        \
+    fi
 
 RUN set -ex; \
     \
-    savedAptMark="$(apt-mark showmanual)"; \
-    \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-		libldap2-dev libonig-dev libssl-dev libkrb5-dev \
-		libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
-		libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
-		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
-    ; \
-    \
-    . /etc/os-release; \
-    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
-        apt-get install -y --no-install-recommends libc-client-dev; \
-        IMAP_PREFIX="/usr"; \
-    else \
-        apt-get install -y --no-install-recommends \
-            libpam0g-dev wget ca-certificates patch \
+    if [ "${WITH_NGINX}" = "true" ]; then \
+        \
+        apk add --no-cache --virtual .build-deps \
+            $PHPIZE_DEPS \
+            bzip2-dev gettext-dev icu-dev openldap-dev postgresql-dev libxslt-dev libzip-dev imap-dev \
+            krb5-dev openssl-dev freetype-dev libpng-dev libjpeg-turbo-dev libxpm-dev libwebp-dev \
+            libtool imagemagick-dev xz-dev zstd-dev libmemcached-dev zlib-dev gmp-dev \
+            libedit-dev linux-headers \
+            libpq-dev libxml2-dev oniguruma-dev \
         ; \
         \
-        mkdir -p /usr/src/uw-imap; \
-        cd /usr/src/uw-imap; \
-        wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg.orig.tar.gz; \
-        wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
-        tar -xf uw-imap_2007f~dfsg.orig.tar.gz --strip-components=1; \
-        tar -xf uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
+        docker-php-source extract; \
+        if [ -f /usr/src/php/ext/imap/config.m4 ]; then \
+            PHP_OPENSSL=yes docker-php-ext-configure imap \
+                --with-imap \
+                --with-imap-ssl \
+                --with-kerberos; \
+            docker-php-ext-install -j$(nproc) imap; \
+        else \
+            mkdir -p /usr/src/php-imap; \
+            cd /usr/src/php-imap; \
+            pecl download imap; \
+            tar -xf imap-*.tgz --strip-components=1; \
+            phpize; \
+            PHP_OPENSSL=yes ./configure \
+                --with-imap \
+                --with-imap-ssl \
+                --with-kerberos; \
+            make -j$(nproc); \
+            make install; \
+            cd /; \
+            rm -rf /usr/src/php-imap; \
+            docker-php-ext-enable imap; \
+        fi; \
         \
-        for p in $(cat debian/patches/series); do \
-            patch -p1 < "debian/patches/$p"; \
-        done; \
+        docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
+        docker-php-ext-configure ldap; \
+        docker-php-ext-install -j$(nproc) \
+            bz2 bcmath calendar exif gd gettext gmp intl ldap mbstring mysqli pcntl \
+            pdo_mysql pdo_pgsql shmop sockets sysvmsg sysvsem sysvshm xsl zip; \
+        docker-php-ext-enable opcache || true; \
         \
-        echo 'y' | make -C src/osdep/unix slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
-        echo 'y' | make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || true; \
-        test -f c-client/c-client.a; \
+        echo 'no' | pecl install apcu; \
+        pecl install imagick; \
+        pecl install igbinary; \
+        pecl install msgpack; \
+        docker-php-ext-enable apcu imagick igbinary msgpack; \
+        pecl install xdebug && docker-php-ext-enable xdebug || true; \
+        printf "yes\nyes\nyes\n" | pecl install redis; \
+        printf "no\nno\nno\nyes\nno\nyes\nno\nyes\nyes\n" | pecl install memcached; \
+        docker-php-ext-enable redis memcached; \
         \
-        mkdir -p /usr/local/imap-2007f/include /usr/local/imap-2007f/lib; \
-        cp c-client/*.h /usr/local/imap-2007f/include/; \
-        cp c-client/c-client.a /usr/local/imap-2007f/lib/libc-client.a; \
-        cd /; \
-        rm -rf /usr/src/uw-imap; \
-        IMAP_PREFIX="/usr/local/imap-2007f"; \
-    \
-    fi; \
-    \
-    docker-php-source extract; \
-    if [ -f /usr/src/php/ext/imap/config.m4 ]; then \
-        PHP_OPENSSL=yes docker-php-ext-configure imap \
-            --with-imap="$IMAP_PREFIX" \
-            --with-imap-ssl \
-            --with-kerberos; \
-        docker-php-ext-install -j$(nproc) imap; \
+        runDeps="$( \
+            scanelf --needed --nobanner --format '%n#p' --recursive /usr/local/lib/php/extensions \
+                | tr ',' '\n' \
+                | sort -u \
+                | awk 'system("[ -e /usr/local/lib/" $1 " ]") == 0 { next } { print "so:" $1 }' \
+        )"; \
+        apk add --no-cache --virtual .phpexts-rundeps $runDeps; \
+        \
+        pecl clear-cache; \
+        rm -rf /tmp/pear; \
+        docker-php-source delete; \
+        apk del --no-network .build-deps; \
+        \
     else \
-        mkdir -p /usr/src/php-imap; \
-        cd /usr/src/php-imap; \
-        pecl download imap; \
-        tar -xf imap-*.tgz --strip-components=1; \
-        phpize; \
-        PHP_OPENSSL=yes ./configure \
-            --with-imap="$IMAP_PREFIX" \
-            --with-imap-ssl \
-            --with-kerberos; \
-        make -j$(nproc); \
-        make install; \
-        cd /; \
-        rm -rf /usr/src/php-imap; \
-        docker-php-ext-enable imap; \
-    fi; \
-    \
-	docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
-    docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
-	docker-php-ext-install -j$(nproc) \
-		bz2 bcmath calendar exif gd gettext intl ldap mbstring mysqli pcntl pdo_mysql pdo_pgsql \
-		shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
-	docker-php-ext-enable opcache || true; \
-	echo 'no' | pecl install apcu; \
-	pecl install imagick; \
-	pecl install igbinary; \
-	pecl install msgpack; \
-	docker-php-ext-enable apcu imagick igbinary msgpack; \
-	pecl install xdebug && docker-php-ext-enable xdebug || true; \
-	echo 'yes\nyes\nyes' | pecl install redis; \
-	echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
-	docker-php-ext-enable redis memcached; \
-    \
-	pecl clear-cache; \
-    rm -rf /tmp/pear; \
-    docker-php-source delete; \
-	apt-get -y remove --purge \
-		libldap2-dev libonig-dev libssl-dev libkrb5-dev \
-		libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
-		libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
-		libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
-    ; \
-    \
-    if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
-        apt-get -y remove --purge libc-client-dev; \
-    else \
-        rm -rf /usr/local/imap-2007f; \
-        apt-get -y remove --purge libpam0g-dev wget patch; \
-    fi; \
-    \
-    ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
-        | awk '/=>/ { print $3 }' \
-        | sort -u \
-        | while read -r lib; do \
-            dpkg-query -S "$(readlink -f "$lib")" 2>/dev/null || dpkg-query -S "$lib" 2>/dev/null || true; \
-        done \
-        | cut -d: -f1 \
-        | sort -u \
-        | xargs -rt apt-mark manual; \
-    \
-    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
-    rm -rf /var/lib/apt/lists/*
+        \
+        savedAptMark="$(apt-mark showmanual)"; \
+        \
+        apt-get update; \
+        apt-get install -y --no-install-recommends \
+            libldap2-dev libonig-dev libssl-dev libkrb5-dev \
+            libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+            libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
+            libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
+        ; \
+        \
+        . /etc/os-release; \
+        if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
+            apt-get install -y --no-install-recommends libc-client-dev; \
+            IMAP_PREFIX="/usr"; \
+        else \
+            apt-get install -y --no-install-recommends \
+                libpam0g-dev wget ca-certificates patch \
+            ; \
+            \
+            mkdir -p /usr/src/uw-imap; \
+            cd /usr/src/uw-imap; \
+            wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg.orig.tar.gz; \
+            wget -q https://clouds.archive.ubuntu.com/ubuntu/pool/universe/u/uw-imap/uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
+            tar -xf uw-imap_2007f~dfsg.orig.tar.gz --strip-components=1; \
+            tar -xf uw-imap_2007f~dfsg-7.1.debian.tar.xz; \
+            \
+            for p in $(cat debian/patches/series); do \
+                patch -p1 < "debian/patches/$p"; \
+            done; \
+            \
+            echo 'y' | make -C src/osdep/unix slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || \
+            echo 'y' | make slx SSLTYPE=unix EXTRACFLAGS="-fPIC -I/usr/include/openssl" || true; \
+            test -f c-client/c-client.a; \
+            \
+            mkdir -p /usr/local/imap-2007f/include /usr/local/imap-2007f/lib; \
+            cp c-client/*.h /usr/local/imap-2007f/include/; \
+            cp c-client/c-client.a /usr/local/imap-2007f/lib/libc-client.a; \
+            cd /; \
+            rm -rf /usr/src/uw-imap; \
+            IMAP_PREFIX="/usr/local/imap-2007f"; \
+        \
+        fi; \
+        \
+        docker-php-source extract; \
+        if [ -f /usr/src/php/ext/imap/config.m4 ]; then \
+            PHP_OPENSSL=yes docker-php-ext-configure imap \
+                --with-imap="$IMAP_PREFIX" \
+                --with-imap-ssl \
+                --with-kerberos; \
+            docker-php-ext-install -j$(nproc) imap; \
+        else \
+            mkdir -p /usr/src/php-imap; \
+            cd /usr/src/php-imap; \
+            pecl download imap; \
+            tar -xf imap-*.tgz --strip-components=1; \
+            phpize; \
+            PHP_OPENSSL=yes ./configure \
+                --with-imap="$IMAP_PREFIX" \
+                --with-imap-ssl \
+                --with-kerberos; \
+            make -j$(nproc); \
+            make install; \
+            cd /; \
+            rm -rf /usr/src/php-imap; \
+            docker-php-ext-enable imap; \
+        fi; \
+        \
+        docker-php-ext-configure gd --with-freetype --with-jpeg --with-xpm --with-webp; \
+        docker-php-ext-configure ldap --with-libdir=lib/$(dpkg-architecture -qDEB_BUILD_MULTIARCH); \
+        docker-php-ext-install -j$(nproc) \
+            bz2 bcmath calendar exif gd gettext intl ldap mbstring mysqli pcntl pdo_mysql pdo_pgsql \
+            shmop sockets sysvmsg sysvsem sysvshm xsl zip gmp; \
+        docker-php-ext-enable opcache || true; \
+        echo 'no' | pecl install apcu; \
+        pecl install imagick; \
+        pecl install igbinary; \
+        pecl install msgpack; \
+        docker-php-ext-enable apcu imagick igbinary msgpack; \
+        pecl install xdebug && docker-php-ext-enable xdebug || true; \
+        echo 'yes\nyes\nyes' | pecl install redis; \
+        echo 'no\nno\nno\nyes\nno\nyes\nno\nyes\nyes' | pecl install memcached; \
+        docker-php-ext-enable redis memcached; \
+        \
+        pecl clear-cache; \
+        rm -rf /tmp/pear; \
+        docker-php-source delete; \
+        apt-get -y remove --purge \
+            libldap2-dev libonig-dev libssl-dev libkrb5-dev \
+            libbz2-dev libicu-dev libldb-dev libpq-dev libxslt1-dev libzip-dev \
+            libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libxpm-dev \
+            libmagickwand-dev libmemcached-dev zlib1g-dev libzstd-dev libedit-dev libgmp-dev \
+        ; \
+        \
+        if [ "${VERSION_CODENAME}" = "bookworm" ]; then \
+            apt-get -y remove --purge libc-client-dev; \
+        else \
+            rm -rf /usr/local/imap-2007f; \
+            apt-get -y remove --purge libpam0g-dev wget patch; \
+        fi; \
+        \
+        ldd "$(php -r 'echo ini_get("extension_dir");')"/*.so \
+            | awk '/=>/ { print $3 }' \
+            | sort -u \
+            | while read -r lib; do \
+                dpkg-query -S "$(readlink -f "$lib")" 2>/dev/null || dpkg-query -S "$lib" 2>/dev/null || true; \
+            done \
+            | cut -d: -f1 \
+            | sort -u \
+            | xargs -rt apt-mark manual; \
+        \
+        apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
+        rm -rf /var/lib/apt/lists/*; \
+        \
+    fi
 
 ENV MAX_EXECUTION_TIME=600
 ENV MEMORY_LIMIT=512M

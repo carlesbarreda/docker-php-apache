@@ -21,114 +21,96 @@ jobs:
         #   os_variant: bookworm
         #   tag_variant: apache-bookworm
         #   with_nginx: false
-        #   dockerfile: Dockerfile
-        # - php: "8.3"
-        #   variant: apache
-        #   os_variant: bookworm
-        #   tag_variant: apache-bookworm
-        #   with_nginx: false
-        #   dockerfile: Dockerfile
+        - php: "8.3"
+          variant: apache
+          os_variant: bookworm
+          tag_variant: apache-bookworm
+          with_nginx: false
         # - php: "8.4"
         #   variant: apache
         #   os_variant: bookworm
         #   tag_variant: apache-bookworm
         #   with_nginx: false
-        #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: apache
         #   os_variant: trixie
         #   tag_variant: apache-trixie
         #   with_nginx: false
-        #   dockerfile: Dockerfile
-        # - php: "8.3"
-        #   variant: apache
-        #   os_variant: trixie
-        #   tag_variant: apache-trixie
-        #   with_nginx: false
-        #   dockerfile: Dockerfile
+        - php: "8.3"
+          variant: apache
+          os_variant: trixie
+          tag_variant: apache-trixie
+          with_nginx: false
         # - php: "8.4"
         #   variant: apache
         #   os_variant: trixie
         #   tag_variant: apache-trixie
         #   with_nginx: false
-        #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: bookworm
         #   tag_variant: fpm-bookworm
         #   with_nginx: false
-        #   dockerfile: Dockerfile
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
-        #   with_nginx: false
-        #   dockerfile: Dockerfile
+        - php: "8.3"
+          variant: fpm
+          os_variant: bookworm
+          tag_variant: fpm-bookworm
+          with_nginx: false
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: bookworm
         #   tag_variant: fpm-bookworm
         #   with_nginx: false
-        #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: trixie
         #   tag_variant: fpm-trixie
         #   with_nginx: false
-        #   dockerfile: Dockerfile
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: trixie
-        #   tag_variant: fpm-trixie
-        #   with_nginx: false
-        #   dockerfile: Dockerfile
+        - php: "8.3"
+          variant: fpm
+          os_variant: trixie
+          tag_variant: fpm-trixie
+          with_nginx: false
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: trixie
         #   tag_variant: fpm-trixie
         #   with_nginx: false
-        #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: alpine
         #   tag_variant: fpm-alpine
         #   with_nginx: false
-        #   dockerfile: Dockerfile.alpine
         - php: "8.3"
           variant: fpm
           os_variant: alpine
           tag_variant: fpm-alpine
           with_nginx: false
-          dockerfile: Dockerfile.alpine
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: alpine
         #   tag_variant: fpm-alpine
         #   with_nginx: false
-        #   dockerfile: Dockerfile.alpine
         # # - - - - - - - - - - - 
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: alpine
         #   tag_variant: nginx
         #   with_nginx: true
-        #   dockerfile: Dockerfile.alpine
         - php: "8.3"
           variant: fpm
           os_variant: alpine
           tag_variant: nginx
           with_nginx: true
-          dockerfile: Dockerfile.alpine
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: alpine
         #   tag_variant: nginx
         #   with_nginx: true
-        #   dockerfile: Dockerfile.alpine
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4
@@ -153,7 +135,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: ${{ matrix.dockerfile }}
+          file: Dockerfile
           platforms: linux/amd64,linux/arm64/v8
           push: true
           cache-from: type=gha
