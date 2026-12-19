@@ -26,7 +26,7 @@ RUN apk add --no-cache \
         libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
         openldap-clients shadow \
     ; \
-    if [ "${INSTALL_NGINX}" = "true" ]; then \
+    if [ "${WITH_NGINX}" = "true" ]; then \
         apk add --no-cache nginx; \
         # Configurem PHP-FPM per utilitzar Unix socket i mode ondemand (baix consum RAM)
         { \

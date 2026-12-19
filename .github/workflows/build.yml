@@ -90,24 +90,24 @@ jobs:
         #   with_nginx: false
         #   dockerfile: Dockerfile
         # # - - - - - - - - - - - 
-        - php: "8.2"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: fpm-alpine
-          with_nginx: false
-          dockerfile: Dockerfile.alpine
-        - php: "8.3"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: fpm-alpine
-          with_nginx: false
-          dockerfile: Dockerfile.alpine
-        - php: "8.4"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: fpm-alpine
-          with_nginx: false
-          dockerfile: Dockerfile.alpine
+        # - php: "8.2"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: fpm-alpine
+        #   with_nginx: false
+        #   dockerfile: Dockerfile.alpine
+        # - php: "8.3"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: fpm-alpine
+        #   with_nginx: false
+        #   dockerfile: Dockerfile.alpine
+        # - php: "8.4"
+        #   variant: fpm
+        #   os_variant: alpine
+        #   tag_variant: fpm-alpine
+        #   with_nginx: false
+        #   dockerfile: Dockerfile.alpine
         # # - - - - - - - - - - - 
         - php: "8.2"
           variant: fpm
