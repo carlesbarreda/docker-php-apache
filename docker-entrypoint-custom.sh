@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-PUID="${PUID:-33}"
-PGID="${PGID:-33}"
+PUID="${PUID:-$(id -u www-data)}"
+PGID="${PGID:-$(id -g www-data)}"
 
 case "$PUID:$PGID" in
     *[!0-9:]*)

@@ -1,118 +1,130 @@
 # Multi-Architecture PHP Docker Images
 
-Imatges Docker personalitzades i multi-arquitectura (`linux/amd64` i `linux/arm64/v8`) basades en les imatges oficials de **PHP** sobre **Debian** (`bookworm` i `trixie`), preparades per a les variants **`apache`**, **`fpm`** i **`cli`**.
+Imatges Docker personalitzades basades en les imatges oficials de PHP, construïdes amb un **Dockerfile unificat** per a Debian Bookworm, Debian Trixie i Alpine Linux. El workflow actual publica variants Apache, FPM i una variant **Nginx + PHP-FPM sobre Alpine**. El Dockerfile també admet la base CLI, encara que no està activada a la matriu actual.
 
-Dissenyades per oferir un entorn complet amb les extensions PHP més habituals precompilades, eines d'administració LDAP per línia de comandes, configuració de seguretat endurida i adaptació dinàmica d'UID/GID per a servidors i sistemes NAS (com QNAP o Synology).
+## Estat i compatibilitat
 
----
+- **Arquitectures publicades pel workflow actual:** `linux/amd64`, `linux/arm64/v8`.
+- **Versions activades a `build.yml`:** PHP 8.3. Les altres combinacions comentades no es publiquen automàticament.
+- **Variants actives:** `apache-bookworm`, `apache-trixie`, `fpm-bookworm`, `fpm-trixie`, `fpm-alpine` i `nginx` (PHP-FPM + Nginx sobre Alpine).
+- **IMAP:** es compila des de les fonts de PHP quan està inclòs, o des de PECL en versions que ja no el distribueixen. A Debian Trixie es compila prèviament UW c-client. La compatibilitat efectiva depèn de la versió i de l'èxit de la compilació.
 
-## Característiques principals
+> **Advertiment:** el suport de Nginx només està pensat per a PHP-FPM sobre Alpine. No s'ha d'activar `WITH_NGINX=true` en altres combinacions. L'entrypoint actual inicia PHP-FPM en segon pla, sense supervisar-lo: si PHP-FPM falla, Nginx pot continuar actiu.
 
-* **Multi-arquitectura nativa:** Compatibles amb sistemes x86_64 (`amd64`) i ARM de 64 bits (`arm64/v8`).
-* **Suport unificat Bookworm i Trixie:** Detecta automàticament la versió de Debian per instal·lar o compilar les dependències necessàries (incloent-hi la compilació manual de la llibreria `uw-imap` / `c-client` a Debian Trixie).
-* **Gestió dinàmica d'usuari (`PUID` / `PGID`):** Ajusta en temps d'execució l'UID i GID de l'usuari `www-data` per evitar problemes de permisos amb volums muntats des de l'amfitrió.
-* **Configuració PHP flexible:** Paràmetres clau (`MEMORY_LIMIT`, `OPCACHE_MEMORY`, `UPLOAD_LIMIT`, `MAX_EXECUTION_TIME`, `TZ`) configurables mitjançant variables d'entorn sense necessitat de reconstruir la imatge.
-* **Seguretat i rendiment:** Cookies estrictes (`HttpOnly` i `use_strict_mode`), `allow_url_fopen` desactivat, registre d'errors dirigit a `stderr` i mòduls `rewrite` i `ssl` activats a la variant Apache.
+## Noms i etiquetes
 
----
+Les imatges es publiquen a Docker Hub (`carlesbarreda/php`) i GHCR (`ghcr.io/carlesbarreda/php`).
 
-## Extensions i eines incloses
+Per a cada combinació activa es generen dues etiquetes:
 
-### Extensions de PHP
-* **Base / Core:** `bcmath`, `bz2`, `calendar`, `exif`, `gd` (amb suport FreeType, JPEG, PNG, WebP i XPM), `gettext`, `gmp`, `imap` (amb SSL i Kerberos), `intl`, `ldap`, `mbstring`, `mysqli`, `opcache`, `pcntl`, `pdo_mysql`, `pdo_pgsql`, `shmop`, `sockets`, `sysvmsg`, `sysvsem`, `sysvshm`, `xsl`, `zip`.
-* **PECL:** `apcu`, `igbinary`, `imagick`, `memcached`, `msgpack`, `redis`, `xdebug` (segons compatibilitat de versió).
+- `<major.minor>-<tag_variant>-latest`, que es pot actualitzar.
+- `<major.minor.patch>-<tag_variant>-<github_run_id>`, que identifica una compilació concreta.
 
-### Eines del sistema
-* **`ldap-utils`:** Eines CLI per a l'administració i consulta de directoris (`ldapsearch`, `ldapadd`, `ldapmodify`, `ldapdelete`, etc.).
-* **`ghostscript`:** Suport per a la renderització i previsualització de documents PDF (especialment útil amb `imagick`).
+Exemples de format:
 
----
+```text
+carlesbarreda/php:8.3-apache-trixie-latest
+carlesbarreda/php:8.3-fpm-alpine-latest
+carlesbarreda/php:8.3-nginx-latest
+ghcr.io/carlesbarreda/php:8.3-nginx-latest
+```
 
-## Variables d'entorn disponibles
+Els exemples mostren el format de les etiquetes, no garanteixen la disponibilitat actual de cada imatge.
 
-| Variable | Valor per defecte | Descripció |
-| :--- | :--- | :--- |
-| `PUID` | `33` | UID assignat a l'usuari `www-data` en arrencar el contenidor. |
-| `PGID` | `33` | GID assignat al grup `www-data` en arrencar el contenidor. |
-| `TZ` | `Europe/Madrid` | Zona horària del sistema operatiu (Debian) i de PHP (`date.timezone`). |
-| `MEMORY_LIMIT` | `512M` | Límit màxim de memòria per petició PHP (`memory_limit`). |
-| `OPCACHE_MEMORY` | `128` | Memòria assignada a OPcache en MB (`opcache.memory_consumption`). |
-| `UPLOAD_LIMIT` | `2048K` | Mida màxima de pujada de fitxers (`upload_max_filesize` i `post_max_size`). |
-| `MAX_EXECUTION_TIME` | `600` | Temps màxim d'execució d'un script en segons (`max_execution_time`). |
+## Extensions PHP
 
----
+**Extensions compilades des de PHP:** `bz2`, `bcmath`, `calendar`, `exif`, `gd` (FreeType, JPEG, WebP, XPM), `gettext`, `gmp`, `intl`, `ldap`, `mbstring`, `mysqli`, `pcntl`, `pdo_mysql`, `pdo_pgsql`, `shmop`, `sockets`, `sysvmsg`, `sysvsem`, `sysvshm`, `xsl`, `zip`, `imap`.
 
-## Exemple d'ús (`docker-compose.yml`)
+**PECL:** `apcu`, `imagick`, `igbinary`, `msgpack`, `redis`, `memcached` i `xdebug` (aquest últim és opcional si la instal·lació falla).
 
-Exemple d'implementació optimitzada per a un entorn amb recursos limitats (com un NAS ARM64 amb 1 GB de RAM) amb suport HTTPS i gestió de permisos:
+`opcache` s'habilita si està disponible. Verifica les extensions reals amb `php -m` a cada imatge publicada.
+
+## Eines del sistema
+
+- Debian: `ghostscript`, `libldap-common`, `ldap-utils`.
+- Alpine: `ghostscript`, `imagemagick`, `openldap-clients`, `tzdata` i altres biblioteques necessàries.
+- La variant Nginx instal·la `nginx` i configura un servidor HTTP al port 80 que comunica amb PHP-FPM mitjançant el socket `/var/run/php-fpm.sock`.
+
+## Variables d'entorn
+
+| Variable | Valor predeterminat | Ús |
+|---|---|---|
+| `PUID` | `33` (script actual) | UID de `www-data` a l'arrencada. **A Alpine cal revisar-lo**, perquè l'UID habitual és 82. |
+| `PGID` | `33` (script actual) | GID de `www-data`; mateixa precaució per Alpine. |
+| `TZ` | `Europe/Madrid` | Zona horària. |
+| `MEMORY_LIMIT` | `512M` | `memory_limit` de PHP. |
+| `OPCACHE_MEMORY` | `128` | Memòria d'OPcache en MB. |
+| `UPLOAD_LIMIT` | `2048K` | Límit de pujada i `post_max_size`. |
+| `MAX_EXECUTION_TIME` | `600` | Temps màxim d'execució en segons. |
+
+Els fitxers INI fan referència a les variables d'entorn. Confirma'n els valors efectius amb `php -i`.
+
+## Exemple amb Apache
 
 ```yaml
 services:
-  php-apache:
-    image: ghcr.io/carlesbarreda/php:8.4-apache-trixie-latest
-    container_name: php-apache
-    hostname: php-apache
+  php:
+    image: ghcr.io/carlesbarreda/php:8.3-apache-trixie-latest
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
     environment:
       PUID: "1000"
       PGID: "1000"
-      TZ: "Europe/Madrid"
-      MEMORY_LIMIT: "128M"
-      OPCACHE_MEMORY: "64"
+      TZ: Europe/Madrid
+      MEMORY_LIMIT: 256M
     volumes:
       - ./html:/var/www/html
-      - ./config/servername.conf:/etc/apache2/conf-enabled/servername.conf:ro
-      - ./config/mpm_prefork.conf:/etc/apache2/mods-enabled/mpm_prefork.conf:ro
-      - ./config/default-ssl.conf:/etc/apache2/sites-enabled/default-ssl.conf:ro
-      - ./ssl:/etc/apache2/ssl:ro
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
 ```
 
----
+Substitueix `PUID` i `PGID` pels identificadors del teu sistema i comprova els permisos dels volums. L'entrypoint no fa un `chown` recursiu de `/var/www/html`.
 
-## Construcció manual (`docker build`)
+## Exemple amb Nginx + PHP-FPM (Alpine)
 
-Pots construir qualsevol combinació de versió de PHP, variant i distribució Debian utilitzant els arguments de construcció (`--build-arg`):
+```yaml
+services:
+  php-nginx:
+    image: ghcr.io/carlesbarreda/php:8.3-nginx-latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PUID: "82"
+      PGID: "82"
+    volumes:
+      - ./html:/var/www/html
+```
 
-```bash
-docker build \
-  --build-arg PHP_VERSION=8.4 \
+Nginx escolta al port 80; PHP-FPM utilitza un socket Unix. Aquesta variant no substitueix les directives `.htaccess` d'Apache. **Pendent de millora:** supervisió i aturada conjunta dels processos.
+
+## Construcció local
+
+```sh
+docker build -f Dockerfile \
+  --build-arg PHP_VERSION=8.3 \
   --build-arg PHP_VARIANT=apache \
-  --build-arg DEBIAN_VERSION=trixie \
-  -t php-custom:8.4-apache-trixie .
+  --build-arg OS_VARIANT=trixie \
+  --build-arg WITH_NGINX=false \
+  -t php-local:8.3-apache-trixie .
 ```
 
----
+Per a Nginx sobre Alpine, utilitza `PHP_VARIANT=fpm`, `OS_VARIANT=alpine` i `WITH_NGINX=true`.
 
-## Compatibilitat amb phpLDAPadmin 1.2.6.7
+## GitHub Actions
 
-Aquesta imatge inclou les extensions (`ldap`, `xml`, `mbstring`, `gettext`) i la configuració de `php.ini` necessàries per executar **phpLDAPadmin 1.2.6.7**.
+El workflow `.github/workflows/build.yml` s'executa manualment, setmanalment o en modificar el Dockerfile, l'entrypoint o el mateix workflow a `main`. Utilitza `DOCKER_USERNAME` (variable) i `DOCKER_TOKEN` (secret) per a Docker Hub, i `GITHUB_TOKEN` per a GHCR.
 
-### Nota per a PHP 8.4 o superior
-phpLDAPadmin 1.2.6.7 utilitza un gestor d'errors propi (`app_error_handler`) que interromp l'execució si rep un avís d'obsolescència (`E_DEPRECATED`, codi `8192`) com el de `xml_set_object()` introduït a PHP 8.4.
+La matriu actual només activa PHP 8.3; per publicar altres versions, habilita explícitament les entrades corresponents. El pas de detecció de versió consulta la imatge oficial de PHP abans de construir.
 
-Per executar-lo sobre imatges **PHP 8.4+**, afegeix els casos `E_DEPRECATED` i `E_USER_DEPRECATED` al `switch ($errno)` de la funció `app_error_handler` dins de `lib/functions.php`:
+## Consideracions
 
-```php
-case E_DEPRECATED:
-case E_USER_DEPRECATED:
-    return true;
-```
-
-### Certificats TLS / LDAPS autosignats
-Per seguretat, la imatge configura `TLS_REQCERT demand` a `/etc/ldap/ldap.conf`. Si et connectes a un servidor LDAPS o StartTLS amb certificat autosignat:
-* Munta el certificat de la teva CA dins de `/usr/local/share/ca-certificates/` i executa `update-ca-certificates`, o bé
-* Munta un fitxer `/etc/ldap/ldap.conf` personalitzat amb `TLS_REQCERT allow`.
-
----
+- A Trixie, la compilació d'UW c-client depèn de fonts antigues; convé fixar i verificar els artefactes descarregats.
+- El Dockerfile actual no incorpora supervisió dels dos processos a la variant Nginx.
+- El `PUID`/`PGID` predeterminat s'ha d'adaptar a Alpine.
+- La configuració LDAP usa `TLS_REQCERT demand`; cal una CA de confiança per als certificats propis.
+- Per a phpLDAPadmin 1.2.6.7, PHP 8.4+ pot requerir pedaços de compatibilitat, especialment per `xml_set_object()`.
+- No eliminis manifests sense etiqueta de GHCR sense verificar que no formen part d'imatges multi-arquitectura.
 
 ## Llicència
 
-Aquest projecte es distribueix sota la llicència **MIT**. Consulta el fitxer `LICENSE` per a més detalls.
+Aquest projecte es distribueix sota la llicència **MIT**. Consulta el fitxer `LICENSE` per a més detalls. Els components de tercers mantenen les seves pròpies llicències.

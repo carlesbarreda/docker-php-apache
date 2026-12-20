@@ -9,6 +9,9 @@ FROM php:${PHP_VERSION}-${PHP_VARIANT}-${OS_VARIANT}
 
 LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-php-apache"
 
+ARG S6_OVERLAY_VERSION=3.2.3.2
+ARG TARGETARCH
+
 ARG PHP_VARIANT
 ARG OS_VARIANT
 ARG WITH_NGINX
@@ -23,7 +26,7 @@ RUN set -eux; \
             libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
             openldap-clients shadow \
         ; \
-        if [ "${WITH_NGINX}" = "true" ]; then \
+        if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
             apk add --no-cache nginx; \
             { \
                 echo '[www]'; \
@@ -72,8 +75,50 @@ RUN set -eux; \
             libldap-common \
             ldap-utils \
         ; \
-        rm -rf /var/lib/apt/lists/*; \
         \
+        if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
+            apt-get install -y nginx; \
+            { \
+                echo '[www]'; \
+                echo 'user = www-data'; \
+                echo 'group = www-data'; \
+                echo 'listen = /var/run/php-fpm.sock'; \
+                echo 'listen.owner = www-data'; \
+                echo 'listen.group = www-data'; \
+                echo 'listen.mode = 0660'; \
+                echo 'pm = ondemand'; \
+                echo 'pm.max_children = 10'; \
+                echo 'pm.process_idle_timeout = 10s'; \
+                echo 'pm.max_requests = 500'; \
+            } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
+            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
+            mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
+            { \
+                echo 'server {'; \
+                echo '    listen 80 default_server;'; \
+                echo '    listen [::]:80 default_server;'; \
+                echo '    server_name _;'; \
+                echo '    root /var/www/html;'; \
+                echo '    index index.php index.html;'; \
+                echo '    client_max_body_size 20M;'; \
+                echo '    location / {'; \
+                echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+                echo '    }'; \
+                echo '    location ~ \.php$ {'; \
+                echo '        try_files $uri =404;'; \
+                echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+                echo '        fastcgi_index index.php;'; \
+                echo '        include fastcgi_params;'; \
+                echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+                echo '        fastcgi_read_timeout 600s;'; \
+                echo '    }'; \
+                echo '    location ~ /\. { deny all; }'; \
+                echo '}'; \
+            } > /etc/nginx/sites-available/default.conf; \
+            ln -sf /etc/nginx/sites-available/default.conf /etc/nginx/sites-enabled/default.conf; \
+        fi; \
+        \
+        rm -rf /var/lib/apt/lists/*; \
     fi
 
 RUN set -ex; \
@@ -312,7 +357,17 @@ RUN set -ex; \
 
 COPY docker-entrypoint-custom.sh /usr/local/bin/
 
-RUN if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi; \
+RUN set -eux; \
+    \
+    case "${TARGETARCH}" in \
+        "amd64") S6_ARCH="x86_64" ;; \
+        "arm64") S6_ARCH="aarch64" ;; \
+        *) echo "Arquitectura no suportada: ${TARGETARCH}"; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -; \
+    \
+    if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi; \
     chmod +x /usr/local/bin/docker-entrypoint-custom.sh
 
 ENTRYPOINT ["docker-entrypoint-custom.sh"]
