@@ -67,17 +67,17 @@ jobs:
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
+        #   tag_variant: nginx-bookworm
         #   with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: bookworm
-          tag_variant: fpm-bookworm
+          tag_variant: nginx-bookworm
           with_nginx: true
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
+        #   tag_variant: nginx-bookworm
         #   with_nginx: true
         # # - - - - - - - - - - - 
         # - php: "8.2"
@@ -99,17 +99,17 @@ jobs:
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: trixie
-        #   tag_variant: fpm-trixie
+        #   tag_variant: nginx-trixie
         #   with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: trixie
-          tag_variant: fpm-trixie
+          tag_variant: nginx-trixie
           with_nginx: true
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: trixie
-        #   tag_variant: fpm-trixie
+        #   tag_variant: nginx-trixie
         #   with_nginx: true
         # # - - - - - - - - - - - 
         # - php: "8.2"
@@ -131,17 +131,17 @@ jobs:
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: alpine
-        #   tag_variant: nginx
+        #   tag_variant: nginx-alpine
         #   with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: alpine
-          tag_variant: nginx
+          tag_variant: nginx-alpine
           with_nginx: true
         # - php: "8.4"
         #   variant: fpm
         #   os_variant: alpine
-        #   tag_variant: nginx
+        #   tag_variant: nginx-alpine
         #   with_nginx: true
     steps:
       - uses: actions/checkout@v5
@@ -169,9 +169,10 @@ jobs:
           context: .
           file: Dockerfile
           platforms: linux/amd64,linux/arm64/v8
-          push: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          #push: true
+          push: ${{ github.event_name != 'pull_request' }}
+          cache-from: type=gha,scope=${{ matrix.os_variant }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.os_variant }}
           build-args: |
             PHP_VERSION=${{ matrix.php }}
             PHP_VARIANT=${{ matrix.variant }}

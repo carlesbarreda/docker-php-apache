@@ -28,6 +28,8 @@ RUN set -eux; \
         ; \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
             apk add --no-cache nginx; \
+            ln -sf /dev/stdout /var/log/nginx/access.log && \
+            ln -sf /dev/stderr /var/log/nginx/error.log \
             { \
                 echo '[www]'; \
                 echo 'user = www-data'; \
@@ -77,7 +79,9 @@ RUN set -eux; \
         ; \
         \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
-            apt-get install -y nginx; \
+            apt-get install -y --no-install-recommends nginx; \
+            ln -sf /dev/stdout /var/log/nginx/access.log && \
+            ln -sf /dev/stderr /var/log/nginx/error.log \
             { \
                 echo '[www]'; \
                 echo 'user = www-data'; \
@@ -353,11 +357,7 @@ RUN set -ex; \
 		echo 'ignore_repeated_errors = On'; \
 		echo 'ignore_repeated_source = Off'; \
 		echo 'html_errors = Off'; \
-    } > $PHP_INI_DIR/conf.d/error-logging.ini
-
-COPY docker-entrypoint-custom.sh /usr/local/bin/
-
-RUN set -eux; \
+    } > $PHP_INI_DIR/conf.d/error-logging.ini \
     \
     case "${TARGETARCH}" in \
         "amd64") S6_ARCH="x86_64" ;; \
@@ -365,9 +365,25 @@ RUN set -eux; \
         *) echo "Arquitectura no suportada: ${TARGETARCH}"; exit 1 ;; \
     esac; \
     curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
-    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -; \
-    \
-    if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi; \
-    chmod +x /usr/local/bin/docker-entrypoint-custom.sh
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -;
 
-ENTRYPOINT ["docker-entrypoint-custom.sh"]
+COPY rootfs/ /
+
+RUN set -eux; \
+    \
+    chmod +x /etc/s6-overlay/scripts/init-custom.sh \
+             /etc/s6-overlay/s6-rc.d/php-fpm/run \
+             /etc/s6-overlay/s6-rc.d/php-fpm/finish \
+             /etc/s6-overlay/s6-rc.d/nginx/run \
+             /etc/s6-overlay/s6-rc.d/nginx/finish \
+    \
+    if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi;
+
+ENTRYPOINT ["/init"]
+
+# COPY docker-entrypoint-custom.sh /usr/local/bin/
+
+    #  \
+    # chmod +x /usr/local/bin/docker-entrypoint-custom.sh
+
+#ENTRYPOINT ["docker-entrypoint-custom.sh"]
