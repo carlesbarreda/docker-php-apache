@@ -372,8 +372,8 @@ COPY rootfs/ /
 RUN set -eux; \
     \
     chmod +x /etc/s6-overlay/scripts/init-custom.sh \
-             /etc/s6-overlay/s6-rc.d/php-fpm/run \
-             /etc/s6-overlay/s6-rc.d/php-fpm/finish \
+             /etc/s6-overlay/s6-rc.d/nginx-php/run \
+             /etc/s6-overlay/s6-rc.d/nginx-php/finish \
              /etc/s6-overlay/s6-rc.d/nginx/run \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ;\
