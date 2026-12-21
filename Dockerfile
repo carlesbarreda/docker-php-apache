@@ -125,7 +125,7 @@ RUN set -eux; \
         rm -rf /var/lib/apt/lists/*; \
     fi
 
-RUN set -ex; \
+RUN set -eux; \
     \
     if [ "${OS_VARIANT}" = "alpine" ]; then \
         \
@@ -315,7 +315,7 @@ ENV OPCACHE_MEMORY=128
 ENV UPLOAD_LIMIT=2048K
 ENV TZ=Europe/Madrid
 
-RUN set -ex; \
+RUN set -eux; \
     \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone; \
     \
@@ -381,7 +381,10 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx-php/finish \
              /etc/s6-overlay/s6-rc.d/nginx/run \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
-    ;\
+             /docker-init.d/install-pla1.sh \
+    ; \
+    \
+    chmod +x /docker-init.d/install-pla1.sh;  \
     \
     mkdir -p "${COMPOSER_HOME}"; \
     chown -R www-data:www-data "${COMPOSER_HOME}"; \
@@ -391,10 +394,3 @@ RUN set -eux; \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENTRYPOINT ["/init"]
-
-# COPY docker-entrypoint-custom.sh /usr/local/bin/
-
-    #  \
-    # chmod +x /usr/local/bin/docker-entrypoint-custom.sh
-
-#ENTRYPOINT ["docker-entrypoint-custom.sh"]
