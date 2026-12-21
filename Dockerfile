@@ -118,8 +118,8 @@ RUN set -eux; \
                 echo '    }'; \
                 echo '    location ~ /\. { deny all; }'; \
                 echo '}'; \
-            } > /etc/nginx/sites-available/default.conf; \
-            ln -sf /etc/nginx/sites-available/default.conf /etc/nginx/sites-enabled/default.conf; \
+            } > /etc/nginx/sites-available/default; \
+            #ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
         fi; \
         \
         rm -rf /var/lib/apt/lists/*; \

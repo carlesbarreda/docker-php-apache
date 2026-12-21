@@ -128,3 +128,105 @@ La matriu actual només activa PHP 8.3; per publicar altres versions, habilita e
 ## Llicència
 
 Aquest projecte es distribueix sota la llicència **MIT**. Consulta el fitxer `LICENSE` per a més detalls. Els components de tercers mantenen les seves pròpies llicències.
+
+
+--
+
+root@php-nginx:/var/www/html# . /etc/os-release
+root@php-nginx:/var/www/html# echo $PRETTY_NAME
+Debian GNU/Linux 12 (bookworm)
+
+root@php-nginx:/var/www/html# find /etc/nginx/ -type d
+/etc/nginx/
+/etc/nginx/conf.d
+/etc/nginx/modules-available
+/etc/nginx/modules-enabled
+/etc/nginx/sites-available
+/etc/nginx/sites-enabled
+/etc/nginx/snippets
+/etc/nginx/ssl
+
+root@php-nginx:/var/www/html# find /etc/nginx/ -type f
+/etc/nginx/fastcgi.conf
+/etc/nginx/fastcgi_params
+/etc/nginx/koi-utf
+/etc/nginx/koi-win
+/etc/nginx/mime.types
+/etc/nginx/nginx.conf
+/etc/nginx/proxy_params
+/etc/nginx/scgi_params
+/etc/nginx/sites-available/default
+/etc/nginx/sites-available/default.conf
+/etc/nginx/snippets/fastcgi-php.conf
+/etc/nginx/snippets/snakeoil.conf
+/etc/nginx/uwsgi_params
+/etc/nginx/win-utf
+/etc/nginx/ssl/privkey.pem
+/etc/nginx/ssl/fullchain.pem
+
+. /etc/os-release
+cp -prav /etc/nginx /var/www/html/nginx-${VERSION_CODENAME}
+
+--
+
+root@php-nginx:/var/www/html# . /etc/os-release
+root@php-nginx:/var/www/html# echo $PRETTY_NAME
+Debian GNU/Linux 13 (trixie)
+
+root@php-nginx:/var/www/html# find /etc/nginx/ -type d
+/etc/nginx/
+/etc/nginx/conf.d
+/etc/nginx/modules-available
+/etc/nginx/modules-enabled
+/etc/nginx/sites-available
+/etc/nginx/sites-enabled
+/etc/nginx/snippets
+/etc/nginx/ssl
+
+root@php-nginx:/var/www/html# find /etc/nginx/ -type f
+/etc/nginx/fastcgi.conf
+/etc/nginx/fastcgi_params
+/etc/nginx/koi-utf
+/etc/nginx/koi-win
+/etc/nginx/mime.types
+/etc/nginx/nginx.conf
+/etc/nginx/proxy_params
+/etc/nginx/scgi_params
+/etc/nginx/sites-available/default
+/etc/nginx/sites-available/default.conf
+/etc/nginx/snippets/fastcgi-php.conf
+/etc/nginx/snippets/snakeoil.conf
+/etc/nginx/uwsgi_params
+/etc/nginx/win-utf
+/etc/nginx/ssl/privkey.pem
+/etc/nginx/ssl/fullchain.pem
+
+. /etc/os-release
+cp -prav /etc/nginx /var/www/html/nginx-${VERSION_CODENAME}
+
+--
+
+root@php-nginx:/var/www/html# . /etc/os-release
+root@php-nginx:/var/www/html# echo $PRETTY_NAME
+Alpine Linux v3.25
+
+php-nginx:/var/www/html# find /etc/nginx/ -type d
+/etc/nginx/
+/etc/nginx/http.d
+/etc/nginx/modules
+/etc/nginx/ssl
+
+php-nginx:/var/www/html# find /etc/nginx/ -type f
+/etc/nginx/fastcgi.conf
+/etc/nginx/fastcgi_params
+/etc/nginx/http.d/default.conf
+/etc/nginx/mime.types
+/etc/nginx/nginx.conf
+/etc/nginx/scgi_params
+/etc/nginx/uwsgi_params
+/etc/nginx/ssl/privkey.pem
+/etc/nginx/ssl/fullchain.pem
+
+. /etc/os-release
+cp -prav /etc/nginx /var/www/html/nginx-${ID}
+
