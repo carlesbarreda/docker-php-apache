@@ -376,6 +376,7 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/php-fpm/finish \
              /etc/s6-overlay/s6-rc.d/nginx/run \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
+    ;\
     \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
 
