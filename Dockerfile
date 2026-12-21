@@ -357,7 +357,7 @@ RUN set -ex; \
 		echo 'ignore_repeated_errors = On'; \
 		echo 'ignore_repeated_source = Off'; \
 		echo 'html_errors = Off'; \
-    } > $PHP_INI_DIR/conf.d/error-logging.ini \
+    } > $PHP_INI_DIR/conf.d/error-logging.ini; \
     \
     case "${TARGETARCH}" in \
         "amd64") S6_ARCH="x86_64" ;; \
