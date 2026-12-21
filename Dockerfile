@@ -369,6 +369,11 @@ RUN set -ex; \
 
 COPY rootfs/ /
 
+ENV COMPOSER_ALLOW_SUPERUSER=1
+ENV COMPOSER_HOME=/composer
+ENV COMPOSER_MAX_PARALLEL_HTTP=24
+ENV COMPOSER_PROCESS_TIMEOUT=600
+
 RUN set -eux; \
     \
     chmod +x /etc/s6-overlay/scripts/init-custom.sh \
@@ -378,7 +383,12 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ;\
     \
+    mkdir -p "${COMPOSER_HOME}"; \
+    chown -R www-data:www-data "${COMPOSER_HOME}"; \
+    \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENTRYPOINT ["/init"]
 
