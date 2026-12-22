@@ -27,42 +27,44 @@ if [ ! -d "${PKG_PATH}/${NEW_DIR}" ]; then
 			return true;' "${PKG_PATH}/lib/functions.php"
 fi
 
+PKG_PATH="${PKG_PATH}/${NEW_DIR}"
+
 if [ ! -f "${PKG_PATH}/config/config.php" ]; then
-	cat <<EOF
+	cat > "${PKG_PATH}/config/config.php" <<EOF
 <?php
 
 // https://github.com/leenooks/phpLDAPadmin/blob/BRANCH-1.2/config/config.php.example
 
 // Debug level (0 = disabled, 255 = all)
-$config->custom->debug['level'] = (int)(${PLA_DEBUG_LEVEL} ?: 0);
-$config->custom->debug['syslog'] = false;
-$config->custom->debug['file'] = 'php://stderr';
+\$config->custom->debug['level'] = (int)(${PLA_DEBUG_LEVEL} ?: 0);
+\$config->custom->debug['syslog'] = false;
+\$config->custom->debug['file'] = 'php://stderr';
 
-$config->custom->session['blowfish'] = "${PLA_SESSION_BLOWFISH}" ?: hash('sha256', __FILE__ . php_uname());
+\$config->custom->session['blowfish'] = "${PLA_SESSION_BLOWFISH}" ?: hash('sha256', __FILE__ . php_uname());
 
-$config->custom->appearance['language'] = "${PLA_LANGUAGE}" ?: 'auto';
+\$config->custom->appearance['language'] = "${PLA_LANGUAGE}" ?: 'auto';
 
-$config->custom->jpeg['tmpdir'] = "${PLA_JPEG_TMPDIR}" ?: sys_get_temp_dir();
+\$config->custom->jpeg['tmpdir'] = "${PLA_JPEG_TMPDIR}" ?: sys_get_temp_dir();
 
-$config->custom->session['timelimit'] = (int)(${PLA_SESSION_TIMELIMIT} ?: 300);
-$config->custom->appearance['timezone'] = "${TZ}" ?: 'Europe/Madrid';
+\$config->custom->session['timelimit'] = (int)(${PLA_SESSION_TIMELIMIT} ?: 300);
+\$config->custom->appearance['timezone'] = "${TZ}" ?: 'Europe/Madrid';
 
-$config->custom->appearance['tree'] = 'AJAXTree';
-$config->custom->appearance['custom_templates_only'] = false;
-$config->custom->appearance['disable_default_template'] = false;
-$config->custom->appearance['hide_template_warning'] = true;
-$config->custom->appearance['minimalMode'] = false;
+\$config->custom->appearance['tree'] = 'AJAXTree';
+\$config->custom->appearance['custom_templates_only'] = false;
+\$config->custom->appearance['disable_default_template'] = false;
+\$config->custom->appearance['hide_template_warning'] = true;
+\$config->custom->appearance['minimalMode'] = false;
 
-$config->custom->appearance['tree_filter'] = '(objectclass=*)';
-$config->custom->appearance['tree_height'] = null;
-$config->custom->appearance['tree_width'] = null;
-$config->custom->appearance['tree_icons'] = 0;
+\$config->custom->appearance['tree_filter'] = '(objectclass=*)';
+\$config->custom->appearance['tree_height'] = null;
+\$config->custom->appearance['tree_width'] = null;
+\$config->custom->appearance['tree_icons'] = 0;
 
-$config->custom->confirm['create'] = true;
-$config->custom->confirm['update'] = true;
-$config->custom->confirm['copy'] = true;
+\$config->custom->confirm['create'] = true;
+\$config->custom->confirm['update'] = true;
+\$config->custom->confirm['copy'] = true;
 
-$config->custom->appearance['friendly_attrs'] = array(
+\$config->custom->appearance['friendly_attrs'] = array(
 	'facsimileTelephoneNumber' => 'Fax',
 	'gid'                      => 'Group',
 	'mail'                     => 'Email',
@@ -71,30 +73,30 @@ $config->custom->appearance['friendly_attrs'] = array(
 	'userPassword'             => 'Password'
 );
 
-$servers = new Datastore();
+\$servers = new Datastore();
 
-$base_dn = "${LDAP_BASE_DN}" ?: 'dc=example,dc=com';
+\$base_db = "${LDAP_BASE_DN}" ?: 'dc=example,dc=com';
 
-$servers->newServer('ldap_pla');
-$servers->setValue('server', 'name', "${LDAP_NAME}" ?: 'localhost');
-$servers->setValue('server', 'host', "${LDAP_HOST}" ?: 'ldap://localhost:389');
-$servers->setValue('server', 'base', array($base_dn));
+\$servers->newServer('ldap_pla');
+\$servers->setValue('server', 'name', "${LDAP_NAME}" ?: 'localhost');
+\$servers->setValue('server', 'host', "${LDAP_HOST}" ?: 'ldap://localhost:389');
+\$servers->setValue('server', 'base', array(\$base_db));
 
 // When 'host' includes the schema and port (ldap://...:389 or ldaps://...:636), 'port' should be set to 0
-$servers->setValue('server', 'port', (int)(${LDAP_PORT} ?: 0));
-$servers->setValue('server', 'tls', filter_var("${LDAP_TLS}" ?: 'false', FILTER_VALIDATE_BOOLEAN));
+\$servers->setValue('server', 'port', (int)(${LDAP_PORT} ?: 0));
+\$servers->setValue('server', 'tls', filter_var("${LDAP_TLS}" ?: 'false', FILTER_VALIDATE_BOOLEAN));
 
-$servers->setValue('login', 'auth_type', 'session');
-$servers->setValue('login', 'bind_dn_template', "${LDAP_BIND_DN_TEMPLATE}" ?: 'cn=%s,ou=people,' . $base_dn);
-$servers->setValue('login', 'fallback_dn', true);
+\$servers->setValue('login', 'auth_type', 'session');
+\$servers->setValue('login', 'bind_dn_template', "${LDAP_BIND_DN_TEMPLATE}" ?: 'cn=%s,ou=people,' . \$base_db);
+\$servers->setValue('login', 'fallback_dn', true);
 
-$servers->setValue('appearance', 'pla_password_hash', "${PLA_PASSWORD_HASH}" ?: 'ssha');
-$servers->setValue('appearance', 'show_create', true);
-$servers->setValue('appearance', 'open_tree', true);
-$servers->setValue('appearance', 'show_authz', true);
+\$servers->setValue('appearance', 'pla_password_hash', "${PLA_PASSWORD_HASH}" ?: 'ssha');
+\$servers->setValue('appearance', 'show_create', true);
+\$servers->setValue('appearance', 'open_tree', true);
+\$servers->setValue('appearance', 'show_authz', true);
 
-$config->custom->session['reCAPTCHA-enable'] = filter_var("${RECAPTCHA_ENABLE}" ?: 'false', FILTER_VALIDATE_BOOLEAN);
-$config->custom->session['reCAPTCHA-key-site'] = "${RECAPTCHA_KEY_SITE}" ?: '<put-here-key-site>';
-$config->custom->session['reCAPTCHA-key-server'] = "${RECAPTCHA_KEY_SERVER}" ?: '<put-here-key-server>';
+\$config->custom->session['reCAPTCHA-enable'] = filter_var("${RECAPTCHA_ENABLE}" ?: 'false', FILTER_VALIDATE_BOOLEAN);
+\$config->custom->session['reCAPTCHA-key-site'] = "${RECAPTCHA_KEY_SITE}" ?: '<put-here-key-site>';
+\$config->custom->session['reCAPTCHA-key-server'] = "${RECAPTCHA_KEY_SERVER}" ?: '<put-here-key-server>';
 EOF
 fi
