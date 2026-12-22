@@ -24,7 +24,7 @@ RUN set -eux; \
             bash sed ghostscript imagemagick tzdata \
             libbz2 libintl icu-libs libldap libpq libxslt libzip c-client freetype libpng libjpeg-turbo \
             libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
-            openldap-clients shadow \
+            openldap-clients shadow ca-certificates openssl \
         ; \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
             apk add --no-cache nginx; \
@@ -76,6 +76,8 @@ RUN set -eux; \
             ghostscript \
             libldap-common \
             ldap-utils \
+            ca-certificates \
+            openssl \
         ; \
         \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
@@ -359,6 +361,8 @@ RUN set -eux; \
 		echo 'html_errors = Off'; \
     } > $PHP_INI_DIR/conf.d/error-logging.ini; \
     \
+    echo "clear_env = no" >> /usr/local/etc/php-fpm.d/zz-docker.conf; \
+    \
     case "${TARGETARCH}" in \
         "amd64") S6_ARCH="x86_64" ;; \
         "arm64") S6_ARCH="aarch64" ;; \
@@ -367,12 +371,14 @@ RUN set -eux; \
     curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
     curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -
 
-COPY rootfs/ /
-
 ENV COMPOSER_ALLOW_SUPERUSER=1
 ENV COMPOSER_HOME=/composer
 ENV COMPOSER_MAX_PARALLEL_HTTP=24
 ENV COMPOSER_PROCESS_TIMEOUT=600
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+COPY rootfs/ /
 
 RUN set -eux; \
     \
@@ -390,7 +396,5 @@ RUN set -eux; \
     chown -R www-data:www-data "${COMPOSER_HOME}"; \
     \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENTRYPOINT ["/init"]
