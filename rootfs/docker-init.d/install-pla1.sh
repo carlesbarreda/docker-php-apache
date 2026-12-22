@@ -1,7 +1,6 @@
 #!/usr/bin/env sh
 
-#set -eux
-set -x
+set -eux
 
 WEB_USER="www-data"
 WEB_GROUP="www-data"
