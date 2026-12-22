@@ -2,32 +2,39 @@
 
 set -eux
 
+WEB_USER="www-data"
+WEB_GROUP="www-data"
+
 PKG_USER="leenooks"
 PKG_NAME="phpLDAPadmin"
 PKG_BRANCH="BRANCH-1.2"
 PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/heads/${PKG_BRANCH}.tar.gz"
 
-PKG_PATH="/var/www/html"
-OLD_DIR="${PKG_NAME}-${PKG_BRANCH}"
-NEW_DIR="pla1"
+PKG_PATH="/var/www/html/pla1"
 
-if [ ! -d "${PKG_PATH}/${NEW_DIR}" ]; then
-	mkdir -p "${PKG_PATH}"
-	curl -fsSL "${PKG_URL}" | tar -C "${PKG_PATH}" -zxpf -
+if [ ! -d "${PKG_PATH}" ]; then
+	TMP="/tmp/${PKG_NAME}-${PKG_BRANCH}"
+	curl -fsSL "${PKG_URL}" | tar -C "$(dirname "${TMP}")" --no-same-owner --no-same-permissions -zxpf -
 
-	mv "${PKG_PATH}/${OLD_DIR}" "${PKG_PATH}/${NEW_DIR}"
-	PKG_PATH="${PKG_PATH}/${NEW_DIR}"
-
-	sed -i 's/1\.2\.6\.6/1.2.6.7/' "${PKG_PATH}/VERSION"
+	sed -i 's/1\.2\.6\.6/1.2.6.7/' "${TMP}/VERSION"
 
 	sed -i '161i\
 \
 		case E_DEPRECATED:\
 		case E_USER_DEPRECATED:\
-			return true;' "${PKG_PATH}/lib/functions.php"
-fi
+			return true;' "${TMP}/lib/functions.php"
 
-PKG_PATH="${PKG_PATH}/${NEW_DIR}"
+	if id "${WEB_USER}" >/dev/null 2>&1; then
+		chown -R "${WEB_USER}:${WEB_GROUP}" "${TMP}"
+		find "${TMP}" -type d -exec chmod 755 {} +
+		find "${TMP}" -type f -exec chmod 644 {} +
+	else
+		echo "NOTICE: User ${WEB_USER} does not exist; the current permissions are maintained." >&2
+	fi
+
+	mkdir -p "$(dirname "${PKG_PATH}")"
+	mv "${TMP}" "${PKG_PATH}"
+fi
 
 if [ ! -f "${PKG_PATH}/config/config.php" ]; then
 	cat > "${PKG_PATH}/config/config.php" <<EOF
@@ -36,18 +43,18 @@ if [ ! -f "${PKG_PATH}/config/config.php" ]; then
 // https://github.com/leenooks/phpLDAPadmin/blob/BRANCH-1.2/config/config.php.example
 
 // Debug level (0 = disabled, 255 = all)
-\$config->custom->debug['level'] = (int)(${PLA_DEBUG_LEVEL} ?: 0);
+\$config->custom->debug['level'] = (int)${PLA_DEBUG_LEVEL:-0};
 \$config->custom->debug['syslog'] = false;
 \$config->custom->debug['file'] = 'php://stderr';
 
-\$config->custom->session['blowfish'] = "${PLA_SESSION_BLOWFISH}" ?: hash('sha256', __FILE__ . php_uname());
+\$config->custom->session['blowfish'] = '${PLA_SESSION_BLOWFISH:-}' ?: hash('sha256', __FILE__ . php_uname());
 
-\$config->custom->appearance['language'] = "${PLA_LANGUAGE}" ?: 'auto';
+\$config->custom->appearance['language'] = '${PLA_LANGUAGE:-auto}';
 
-\$config->custom->jpeg['tmpdir'] = "${PLA_JPEG_TMPDIR}" ?: sys_get_temp_dir();
+\$config->custom->jpeg['tmpdir'] = '${PLA_JPEG_TMPDIR:-}' ?: sys_get_temp_dir();
 
-\$config->custom->session['timelimit'] = (int)(${PLA_SESSION_TIMELIMIT} ?: 300);
-\$config->custom->appearance['timezone'] = "${TZ}" ?: 'Europe/Madrid';
+\$config->custom->session['timelimit'] = (int)${PLA_SESSION_TIMELIMIT:-300};
+\$config->custom->appearance['timezone'] = '${TZ:-Europe/Madrid}';
 
 \$config->custom->appearance['tree'] = 'AJAXTree';
 \$config->custom->appearance['custom_templates_only'] = false;
@@ -75,28 +82,35 @@ if [ ! -f "${PKG_PATH}/config/config.php" ]; then
 
 \$servers = new Datastore();
 
-\$base_db = "${LDAP_BASE_DN}" ?: 'dc=example,dc=com';
+\$base_db = '${LDAP_BASE_DN:-dc=example,dc=com}';
 
 \$servers->newServer('ldap_pla');
-\$servers->setValue('server', 'name', "${LDAP_NAME}" ?: 'localhost');
-\$servers->setValue('server', 'host', "${LDAP_HOST}" ?: 'ldap://localhost:389');
+\$servers->setValue('server', 'name', '${LDAP_NAME:-localhost}');
+\$servers->setValue('server', 'host', '${LDAP_HOST:-ldap://localhost:389}');
 \$servers->setValue('server', 'base', array(\$base_db));
 
 // When 'host' includes the schema and port (ldap://...:389 or ldaps://...:636), 'port' should be set to 0
-\$servers->setValue('server', 'port', (int)(${LDAP_PORT} ?: 0));
-\$servers->setValue('server', 'tls', filter_var("${LDAP_TLS}" ?: 'false', FILTER_VALIDATE_BOOLEAN));
+\$servers->setValue('server', 'port', (int)${LDAP_PORT:-0});
+\$servers->setValue('server', 'tls', filter_var('${LDAP_TLS:-false}', FILTER_VALIDATE_BOOLEAN));
 
 \$servers->setValue('login', 'auth_type', 'session');
-\$servers->setValue('login', 'bind_dn_template', "${LDAP_BIND_DN_TEMPLATE}" ?: 'cn=%s,ou=people,' . \$base_db);
+\$servers->setValue('login', 'bind_dn_template', '${LDAP_BIND_DN_TEMPLATE:-}' ?: 'cn=%s,ou=people,' . \$base_db);
 \$servers->setValue('login', 'fallback_dn', true);
 
-\$servers->setValue('appearance', 'pla_password_hash', "${PLA_PASSWORD_HASH}" ?: 'ssha');
+\$servers->setValue('appearance', 'pla_password_hash', '${PLA_PASSWORD_HASH:-ssha}');
 \$servers->setValue('appearance', 'show_create', true);
 \$servers->setValue('appearance', 'open_tree', true);
 \$servers->setValue('appearance', 'show_authz', true);
 
-\$config->custom->session['reCAPTCHA-enable'] = filter_var("${RECAPTCHA_ENABLE}" ?: 'false', FILTER_VALIDATE_BOOLEAN);
-\$config->custom->session['reCAPTCHA-key-site'] = "${RECAPTCHA_KEY_SITE}" ?: '<put-here-key-site>';
-\$config->custom->session['reCAPTCHA-key-server'] = "${RECAPTCHA_KEY_SERVER}" ?: '<put-here-key-server>';
+\$config->custom->session['reCAPTCHA-enable'] = filter_var('${RECAPTCHA_ENABLE:-false}', FILTER_VALIDATE_BOOLEAN);
+\$config->custom->session['reCAPTCHA-key-site'] = '${RECAPTCHA_KEY_SITE:-<put-here-key-site>}';
+\$config->custom->session['reCAPTCHA-key-server'] = '${RECAPTCHA_KEY_SERVER:-<put-here-key-server>}';
 EOF
+
+	if id "${WEB_USER}" >/dev/null 2>&1; then
+		chown "${WEB_USER}:${WEB_GROUP}" "${PKG_PATH}/config/config.php"
+		chmod 640 "${PKG_PATH}/config/config.php"
+	else
+		echo "NOTICE: User ${WEB_USER} does not exist; the current permissions are maintained." >&2
+	fi
 fi

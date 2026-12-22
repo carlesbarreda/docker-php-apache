@@ -26,8 +26,13 @@ if [ "$(id -u)" -eq 0 ]; then
         usermod -u "$PUID" www-data
     fi
 
-    [ -d /var/lib/php/sessions ] && chown -R www-data:www-data /var/lib/php/sessions
+    [ -d /var/lib/php/opcache ] && chown -R www-data:www-data /var/lib/php/opcache
+    [ -d /var/lib/php/wsdlcache ] && chown -R www-data:www-data /var/lib/php/wsdlcache
+    [ -d /var/lib/php/session ] && chown -R www-data:www-data /var/lib/php/session
+    [ -d /var/log/php ] && chown -R www-data:www-data /var/log/php
     [ -d /var/run/apache2 ] && chown -R www-data:www-data /var/run/apache2
+    [ -d /var/run ] && chown -R www-data:www-data /var/run
+    [ -d /var/cache/nginx ] && chown -R www-data:www-data /var/cache/nginx
     [ -d /var/lib/nginx ] && chown -R www-data:www-data /var/lib/nginx
     [ -d /var/log/nginx ] && chown -R www-data:www-data /var/log/nginx
 fi
