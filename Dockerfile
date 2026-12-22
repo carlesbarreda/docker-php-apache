@@ -24,7 +24,7 @@ RUN set -eux; \
             bash sed ghostscript imagemagick tzdata \
             libbz2 libintl icu-libs libldap libpq libxslt libzip c-client freetype libpng libjpeg-turbo \
             libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
-            openldap-clients shadow ca-certificates openssl \
+            openldap-clients shadow ca-certificates openssl tar gnupg \
         ; \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
             apk add --no-cache nginx; \
@@ -78,6 +78,7 @@ RUN set -eux; \
             ldap-utils \
             ca-certificates \
             openssl \
+            gnupg \
         ; \
         \
         if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \

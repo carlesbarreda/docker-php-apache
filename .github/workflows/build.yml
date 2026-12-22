@@ -5,7 +5,7 @@ on:
     - cron: '17 4 * * 1'
   push:
     branches: [main]
-    paths: ['Dockerfile', 'rootfs/*', '.github/workflows/build.yml']
+    paths: ['Dockerfile', 'rootfs/**', '.github/workflows/build.yml']
 permissions:
   contents: read
   packages: write
