@@ -235,6 +235,17 @@ RUN set -eux; \
         \
     fi
 
+RUN set -eux; \
+    if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
+        if [ "${OS_VARIANT}" = "alpine" ]; then \
+            apk add --no-cache nginx; \
+        else \
+            apt-get update; \
+            apt-get install -y --no-install-recommends nginx; \
+            rm -rf /var/lib/apt/lists/*; \
+        fi; \
+    fi
+
 ENV MAX_EXECUTION_TIME=600
 ENV MEMORY_LIMIT=512M
 ENV OPCACHE_MEMORY=128
@@ -287,39 +298,6 @@ RUN set -eux; \
     \
     echo "clear_env = no" >> /usr/local/etc/php-fpm.d/zz-docker.conf;
 
-COPY rootfs/ /
-
-RUN set -eux; \
-    \
-    chmod +x /etc/s6-overlay/scripts/init-custom.sh \
-             /etc/s6-overlay/s6-rc.d/nginx-php/run \
-             /etc/s6-overlay/s6-rc.d/nginx-php/finish \
-             /etc/s6-overlay/s6-rc.d/nginx/run \
-             /etc/s6-overlay/s6-rc.d/nginx/finish \
-             /docker-init.d/install-pla1.sh \
-    ; \
-    \
-    chmod +x /docker-init.d/01-enable-ssl.sh;  \
-    chmod +x /docker-init.d/02-install-pla1.sh;  \
-    \
-    mkdir -p "${COMPOSER_HOME}"; \
-    chown -R www-data:www-data "${COMPOSER_HOME}"; \
-    \
-    if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
-
-ENTRYPOINT ["/init"]
-
-RUN set -eux; \
-    if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
-        if [ "${OS_VARIANT}" = "alpine" ]; then \
-            apk add --no-cache nginx; \
-        else \
-            apt-get update; \
-            apt-get install -y --no-install-recommends nginx; \
-            rm -rf /var/lib/apt/lists/*; \
-        fi; \
-    fi
-
 RUN set -eux; \
     if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
         if [ "${OS_VARIANT}" = "alpine" ]; then \
@@ -369,3 +347,24 @@ RUN set -eux; \
             echo '}'; \
         } > "$DEFAULT_CONF"; \
     fi
+
+COPY rootfs/ /
+
+RUN set -eux; \
+    \
+    chmod +x /etc/s6-overlay/scripts/init-custom.sh \
+             /etc/s6-overlay/s6-rc.d/nginx-php/run \
+             /etc/s6-overlay/s6-rc.d/nginx-php/finish \
+             /etc/s6-overlay/s6-rc.d/nginx/run \
+             /etc/s6-overlay/s6-rc.d/nginx/finish \
+    ; \
+    \
+    chmod +x /docker-init.d/01-enable-ssl.sh;  \
+    chmod +x /docker-init.d/02-install-pla1.sh;  \
+    \
+    mkdir -p "${COMPOSER_HOME}"; \
+    chown -R www-data:www-data "${COMPOSER_HOME}"; \
+    \
+    if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
+
+ENTRYPOINT ["/init"]
