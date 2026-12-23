@@ -11,6 +11,7 @@ LABEL org.opencontainers.image.source="https://github.com/carlesbarreda/docker-p
 
 ARG S6_OVERLAY_VERSION=3.2.3.2
 ARG TARGETARCH
+ARG TARGETVARIANT
 
 ARG PHP_VARIANT
 ARG OS_VARIANT
@@ -40,6 +41,7 @@ RUN set -eux; \
             ca-certificates \
             openssl \
             gnupg \
+            busybox \
         ; \
         rm -rf /var/lib/apt/lists/*; \
     fi; \
@@ -47,6 +49,11 @@ RUN set -eux; \
     case "${TARGETARCH}" in \
         "amd64") S6_ARCH="x86_64" ;; \
         "arm64") S6_ARCH="aarch64" ;; \
+        "arm") \
+            case "${TARGETVARIANT}" in \
+                "v7") S6_ARCH="armhf" ;; \
+                *) S6_ARCH="arm" ;; \
+            esac ;; \
         *) echo "Arquitectura no suportada: ${TARGETARCH}"; exit 1 ;; \
     esac; \
     curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
@@ -252,7 +259,12 @@ ENV OPCACHE_MEMORY=128
 ENV UPLOAD_LIMIT=2048K
 ENV TZ=Europe/Madrid
 
+COPY rootfs/ /
+
 RUN set -eux; \
+    \
+    mkdir -p "${COMPOSER_HOME}"; \
+    chown -R www-data:www-data "${COMPOSER_HOME}"; \
     \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone; \
     \
@@ -304,11 +316,15 @@ RUN set -eux; \
             sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
             sed -i 's/^\tinclude \/etc\/nginx\/http\.d\/\*\.conf;/\t#include \/etc\/nginx\/http\.d\/\*\.conf;\n\tinclude \/etc\/nginx\/sites-enabled\/\*;/' /etc/nginx/nginx.conf; \
         else \
-            cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
+            mv /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
         fi; \
         ln -sf /dev/stdout /var/log/nginx/access.log; \
         ln -sf /dev/stderr /var/log/nginx/error.log; \
         { \
+            echo '[global]'; \
+            echo 'daemonize = no'; \
+            echo 'error_log = /proc/self/fd/2'; \
+            echo ''; \
             echo '[www]'; \
             echo 'user = www-data'; \
             echo 'group = www-data'; \
@@ -316,6 +332,10 @@ RUN set -eux; \
             echo 'listen.owner = www-data'; \
             echo 'listen.group = www-data'; \
             echo 'listen.mode = 0660'; \
+            echo 'access.log = /proc/self/fd/2'; \
+            echo 'clear_env = no'; \
+            echo 'catch_workers_output = yes'; \
+            echo 'decorate_workers_output = no'; \
             echo 'pm = ondemand'; \
             echo 'pm.max_children = 10'; \
             echo 'pm.process_idle_timeout = 10s'; \
@@ -380,8 +400,6 @@ RUN set -eux; \
         \
     fi;
 
-COPY rootfs/ /
-
 RUN set -eux; \
     \
     chmod +x /etc/s6-overlay/scripts/init-custom.sh \
@@ -391,12 +409,9 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ; \
     \
-    chmod -x /docker-init.d/01-enable-ssl.sh  \
+    chmod -x /docker-init.d/01-enable-ssl.sh;  \
     chmod +x /docker-init.d/02-generate-index.php.sh;  \
     chmod +x /docker-init.d/03-install-pla1.sh;  \
-    \
-    mkdir -p "${COMPOSER_HOME}"; \
-    chown -R www-data:www-data "${COMPOSER_HOME}"; \
     \
     mv /bin/tar /bin/tar-bad; \
     ln -s /bin/busybox /bin/tar; \
