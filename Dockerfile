@@ -301,51 +301,88 @@ RUN set -eux; \
 RUN set -eux; \
     if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
         if [ "${OS_VARIANT}" = "alpine" ]; then \
-            DEFAULT_CONF="/etc/nginx/http.d/default.conf.new"; \
-            mkdir -p /etc/nginx/http.d /var/www/html; \
             sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
+            sed -i 's/^\tinclude \/etc\/nginx\/http\.d\/\*\.conf;/\t#include \/etc\/nginx\/http\.d\/\*\.conf;\n\tinclude \/etc\/nginx\/sites-enabled\/\*;/' /etc/nginx/nginx.conf; \
         else \
-            DEFAULT_CONF="/etc/nginx/sites-available/default.new"; \
-            mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
-            #ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
+            cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
         fi; \
         ln -sf /dev/stdout /var/log/nginx/access.log; \
         ln -sf /dev/stderr /var/log/nginx/error.log; \
-        { \
-            echo '[www]'; \
-            echo 'user = www-data'; \
-            echo 'group = www-data'; \
-            echo 'listen = /var/run/php-fpm.sock'; \
-            echo 'listen.owner = www-data'; \
-            echo 'listen.group = www-data'; \
-            echo 'listen.mode = 0660'; \
-            echo 'pm = ondemand'; \
-            echo 'pm.max_children = 10'; \
-            echo 'pm.process_idle_timeout = 10s'; \
-            echo 'pm.max_requests = 500'; \
-        } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
-        { \
-            echo 'server {'; \
-            echo '    listen 80 default_server;'; \
-            echo '    listen [::]:80 default_server;'; \
-            echo '    server_name _;'; \
-            echo '    root /var/www/html;'; \
-            echo '    index index.php index.html;'; \
-            echo '    client_max_body_size 20M;'; \
-            echo '    location / {'; \
-            echo '        try_files $uri $uri/ /index.php?$query_string;'; \
-            echo '    }'; \
-            echo '    location ~ \.php$ {'; \
-            echo '        try_files $uri =404;'; \
-            echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
-            echo '        fastcgi_index index.php;'; \
-            echo '        include fastcgi_params;'; \
-            echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
-            echo '        fastcgi_read_timeout 600s;'; \
-            echo '    }'; \
-            echo '    location ~ /\. { deny all; }'; \
-            echo '}'; \
-        } > "$DEFAULT_CONF"; \
+        # { \
+        #     echo '[www]'; \
+        #     echo 'user = www-data'; \
+        #     echo 'group = www-data'; \
+        #     echo 'listen = /var/run/php-fpm.sock'; \
+        #     echo 'listen.owner = www-data'; \
+        #     echo 'listen.group = www-data'; \
+        #     echo 'listen.mode = 0660'; \
+        #     echo 'pm = ondemand'; \
+        #     echo 'pm.max_children = 10'; \
+        #     echo 'pm.process_idle_timeout = 10s'; \
+        #     echo 'pm.max_requests = 500'; \
+        # } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
+                cat <<'EOF' > /usr/local/etc/php-fpm.d/zz-socket.conf;
+[www]
+user = www-data
+group = www-data
+listen = /var/run/php-fpm.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 10
+pm.process_idle_timeout = 10s
+pm.max_requests = 500
+EOF;
+        mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
+        # { \
+        #     echo 'server {'; \
+        #     echo '    listen 80 default_server;'; \
+        #     echo '    listen [::]:80 default_server;'; \
+        #     echo '    server_name _;'; \
+        #     echo '    root /var/www/html;'; \
+        #     echo '    index index.php index.html;'; \
+        #     echo '    client_max_body_size 20M;'; \
+        #     echo '    location / {'; \
+        #     echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+        #     echo '    }'; \
+        #     echo '    location ~ \.php$ {'; \
+        #     echo '        try_files $uri =404;'; \
+        #     echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+        #     echo '        fastcgi_index index.php;'; \
+        #     echo '        include fastcgi_params;'; \
+        #     echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+        #     echo '        fastcgi_read_timeout 600s;'; \
+        #     echo '    }'; \
+        #     echo '    location ~ /\. { deny all; }'; \
+        #     echo '}'; \
+        # } > /etc/nginx/sites-available/default; \
+        cat <<EOF > /etc/nginx/sites-available/default
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    root /var/www/html;
+    index index.php index.html;
+    client_max_body_size 20M;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location ~ \.php\$ {
+        try_files \$uri =404;
+        fastcgi_pass unix:/var/run/php-fpm.sock;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
+        fastcgi_read_timeout 600s;
+    }
+
+    location ~ /\. { deny all; }
+}
+EOF;
+        ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
     fi
 
 COPY rootfs/ /
@@ -359,7 +396,7 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ; \
     \
-    chmod +x /docker-init.d/01-enable-ssl.sh;  \
+    chmod +x /docker-init.d/01-enable-ssl.sh  \
     chmod +x /docker-init.d/02-install-pla1.sh;  \
     \
     mkdir -p "${COMPOSER_HOME}"; \
@@ -369,5 +406,7 @@ RUN set -eux; \
     ln -s /bin/busybox /bin/tar; \
     \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
+
+# Temporal fix for tar command. The fix involves moving the original tar command to a new location and creating a symbolic link to the busybox tar command.
 
 ENTRYPOINT ["/init"]
