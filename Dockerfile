@@ -383,7 +383,26 @@ server {
 }
 EOF;
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
+    fi; \
+    <<EOF
+SSL_DIR="${SSL_DIR:-/etc/ssl/private}"
+SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"
+SSL_KEY="${SSL_KEY:-$SSL_DIR/privkey.pem}"
+SSL_CN="${SSL_CN:-localhost}"
+
+if [ "$(id -u)" -eq 0 ] && command -v openssl >/dev/null 2>&1; then
+    if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then
+        mkdir -p "$(dirname "$SSL_CERT")" "$(dirname "$SSL_KEY")"
+        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+            -keyout "$SSL_KEY" \
+            -out "$SSL_CERT" \
+            -subj "/CN=$SSL_CN" \
+            -addext "subjectAltName=DNS:$SSL_CN,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+        chmod 600 "$SSL_KEY"
+        chmod 644 "$SSL_CERT"
     fi
+fi
+EOF
 
 COPY rootfs/ /
 
@@ -396,7 +415,7 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ; \
     \
-    chmod +x /docker-init.d/01-enable-ssl.sh  \
+    #chmod +x /docker-init.d/01-enable-ssl.sh  \
     chmod +x /docker-init.d/02-install-pla1.sh;  \
     \
     mkdir -p "${COMPOSER_HOME}"; \
