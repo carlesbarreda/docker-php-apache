@@ -16,61 +16,22 @@ ARG PHP_VARIANT
 ARG OS_VARIANT
 ARG WITH_NGINX
 
+ENV COMPOSER_ALLOW_SUPERUSER=1
+ENV COMPOSER_HOME=/composer
+ENV COMPOSER_MAX_PARALLEL_HTTP=24
+ENV COMPOSER_PROCESS_TIMEOUT=600
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
 RUN set -eux; \
-    \
     if [ "${OS_VARIANT}" = "alpine" ]; then \
-        \
         apk add --no-cache \
             bash sed ghostscript imagemagick tzdata \
             libbz2 libintl icu-libs libldap libpq libxslt libzip c-client freetype libpng libjpeg-turbo \
             libxpm libwebp imagemagick-libs xz-libs zstd-libs libmemcached zlib gmp \
             openldap-clients shadow ca-certificates openssl tar gnupg \
         ; \
-        if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
-            apk add --no-cache nginx; \
-            ln -sf /dev/stdout /var/log/nginx/access.log; \
-            ln -sf /dev/stderr /var/log/nginx/error.log; \
-            { \
-                echo '[www]'; \
-                echo 'user = www-data'; \
-                echo 'group = www-data'; \
-                echo 'listen = /var/run/php-fpm.sock'; \
-                echo 'listen.owner = www-data'; \
-                echo 'listen.group = www-data'; \
-                echo 'listen.mode = 0660'; \
-                echo 'pm = ondemand'; \
-                echo 'pm.max_children = 10'; \
-                echo 'pm.process_idle_timeout = 10s'; \
-                echo 'pm.max_requests = 500'; \
-            } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
-            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
-            mkdir -p /etc/nginx/http.d /var/www/html; \
-            { \
-                echo 'server {'; \
-                echo '    listen 80 default_server;'; \
-                echo '    listen [::]:80 default_server;'; \
-                echo '    server_name _;'; \
-                echo '    root /var/www/html;'; \
-                echo '    index index.php index.html;'; \
-                echo '    client_max_body_size 20M;'; \
-                echo '    location / {'; \
-                echo '        try_files $uri $uri/ /index.php?$query_string;'; \
-                echo '    }'; \
-                echo '    location ~ \.php$ {'; \
-                echo '        try_files $uri =404;'; \
-                echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
-                echo '        fastcgi_index index.php;'; \
-                echo '        include fastcgi_params;'; \
-                echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
-                echo '        fastcgi_read_timeout 600s;'; \
-                echo '    }'; \
-                echo '    location ~ /\. { deny all; }'; \
-                echo '}'; \
-            } > /etc/nginx/http.d/default.conf; \
-        fi; \
-        \
     else \
-        \
         apt-get update; \
         apt-get install -y --no-install-recommends \
             ghostscript \
@@ -80,56 +41,18 @@ RUN set -eux; \
             openssl \
             gnupg \
         ; \
-        \
-        if [ "${WITH_NGINX}" = "true" ] && [ "$PHP_VARIANT" = "fpm" ]; then \
-            apt-get install -y --no-install-recommends nginx; \
-            ln -sf /dev/stdout /var/log/nginx/access.log; \
-            ln -sf /dev/stderr /var/log/nginx/error.log; \
-            { \
-                echo '[www]'; \
-                echo 'user = www-data'; \
-                echo 'group = www-data'; \
-                echo 'listen = /var/run/php-fpm.sock'; \
-                echo 'listen.owner = www-data'; \
-                echo 'listen.group = www-data'; \
-                echo 'listen.mode = 0660'; \
-                echo 'pm = ondemand'; \
-                echo 'pm.max_children = 10'; \
-                echo 'pm.process_idle_timeout = 10s'; \
-                echo 'pm.max_requests = 500'; \
-            } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
-            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
-            mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
-            { \
-                echo 'server {'; \
-                echo '    listen 80 default_server;'; \
-                echo '    listen [::]:80 default_server;'; \
-                echo '    server_name _;'; \
-                echo '    root /var/www/html;'; \
-                echo '    index index.php index.html;'; \
-                echo '    client_max_body_size 20M;'; \
-                echo '    location / {'; \
-                echo '        try_files $uri $uri/ /index.php?$query_string;'; \
-                echo '    }'; \
-                echo '    location ~ \.php$ {'; \
-                echo '        try_files $uri =404;'; \
-                echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
-                echo '        fastcgi_index index.php;'; \
-                echo '        include fastcgi_params;'; \
-                echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
-                echo '        fastcgi_read_timeout 600s;'; \
-                echo '    }'; \
-                echo '    location ~ /\. { deny all; }'; \
-                echo '}'; \
-            } > /etc/nginx/sites-available/default; \
-            #ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
-        fi; \
-        \
         rm -rf /var/lib/apt/lists/*; \
-    fi
+    fi; \
+    \
+    case "${TARGETARCH}" in \
+        "amd64") S6_ARCH="x86_64" ;; \
+        "arm64") S6_ARCH="aarch64" ;; \
+        *) echo "Arquitectura no suportada: ${TARGETARCH}"; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -
 
 RUN set -eux; \
-    \
     if [ "${OS_VARIANT}" = "alpine" ]; then \
         \
         apk add --no-cache --virtual .build-deps \
@@ -362,22 +285,7 @@ RUN set -eux; \
 		echo 'html_errors = Off'; \
     } > $PHP_INI_DIR/conf.d/error-logging.ini; \
     \
-    echo "clear_env = no" >> /usr/local/etc/php-fpm.d/zz-docker.conf; \
-    \
-    case "${TARGETARCH}" in \
-        "amd64") S6_ARCH="x86_64" ;; \
-        "arm64") S6_ARCH="aarch64" ;; \
-        *) echo "Arquitectura no suportada: ${TARGETARCH}"; exit 1 ;; \
-    esac; \
-    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" | tar -C / -Jxpf -; \
-    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_ARCH}.tar.xz" | tar -C / -Jxpf -
-
-ENV COMPOSER_ALLOW_SUPERUSER=1
-ENV COMPOSER_HOME=/composer
-ENV COMPOSER_MAX_PARALLEL_HTTP=24
-ENV COMPOSER_PROCESS_TIMEOUT=600
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+    echo "clear_env = no" >> /usr/local/etc/php-fpm.d/zz-docker.conf;
 
 COPY rootfs/ /
 
@@ -391,7 +299,8 @@ RUN set -eux; \
              /docker-init.d/install-pla1.sh \
     ; \
     \
-    chmod +x /docker-init.d/install-pla1.sh;  \
+    chmod +x /docker-init.d/01-enable-ssl.sh;  \
+    chmod +x /docker-init.d/02-install-pla1.sh;  \
     \
     mkdir -p "${COMPOSER_HOME}"; \
     chown -R www-data:www-data "${COMPOSER_HOME}"; \
@@ -399,3 +308,64 @@ RUN set -eux; \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
 
 ENTRYPOINT ["/init"]
+
+RUN set -eux; \
+    if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
+        if [ "${OS_VARIANT}" = "alpine" ]; then \
+            apk add --no-cache nginx; \
+        else \
+            apt-get update; \
+            apt-get install -y --no-install-recommends nginx; \
+            rm -rf /var/lib/apt/lists/*; \
+        fi; \
+    fi
+
+RUN set -eux; \
+    if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
+        if [ "${OS_VARIANT}" = "alpine" ]; then \
+            DEFAULT_CONF="/etc/nginx/http.d/default.conf.new"; \
+            mkdir -p /etc/nginx/http.d /var/www/html; \
+            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
+        else \
+            DEFAULT_CONF="/etc/nginx/sites-available/default.new"; \
+            mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
+            #ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
+        fi; \
+        ln -sf /dev/stdout /var/log/nginx/access.log; \
+        ln -sf /dev/stderr /var/log/nginx/error.log; \
+        { \
+            echo '[www]'; \
+            echo 'user = www-data'; \
+            echo 'group = www-data'; \
+            echo 'listen = /var/run/php-fpm.sock'; \
+            echo 'listen.owner = www-data'; \
+            echo 'listen.group = www-data'; \
+            echo 'listen.mode = 0660'; \
+            echo 'pm = ondemand'; \
+            echo 'pm.max_children = 10'; \
+            echo 'pm.process_idle_timeout = 10s'; \
+            echo 'pm.max_requests = 500'; \
+        } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
+        { \
+            echo 'server {'; \
+            echo '    listen 80 default_server;'; \
+            echo '    listen [::]:80 default_server;'; \
+            echo '    server_name _;'; \
+            echo '    root /var/www/html;'; \
+            echo '    index index.php index.html;'; \
+            echo '    client_max_body_size 20M;'; \
+            echo '    location / {'; \
+            echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+            echo '    }'; \
+            echo '    location ~ \.php$ {'; \
+            echo '        try_files $uri =404;'; \
+            echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+            echo '        fastcgi_index index.php;'; \
+            echo '        include fastcgi_params;'; \
+            echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+            echo '        fastcgi_read_timeout 600s;'; \
+            echo '    }'; \
+            echo '    location ~ /\. { deny all; }'; \
+            echo '}'; \
+        } > "$DEFAULT_CONF"; \
+    fi
