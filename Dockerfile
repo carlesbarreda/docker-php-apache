@@ -365,6 +365,9 @@ RUN set -eux; \
     mkdir -p "${COMPOSER_HOME}"; \
     chown -R www-data:www-data "${COMPOSER_HOME}"; \
     \
+    mv /bin/tar /bin/tar-bad; \
+    ln -s /bin/busybox /bin/tar; \
+    \
     if [ "${PHP_VARIANT}" = "apache" ]; then a2enmod rewrite ssl; fi
 
 ENTRYPOINT ["/init"]
