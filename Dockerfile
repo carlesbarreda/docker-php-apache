@@ -322,28 +322,23 @@ RUN set -eux; \
             echo 'pm.max_requests = 500'; \
         } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
         mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
-        # { \
-        #     echo 'server {'; \
-        #     echo '    listen 80 default_server;'; \
-        #     echo '    listen [::]:80 default_server;'; \
-        #     echo '    server_name _;'; \
-        #     echo '    root /var/www/html;'; \
-        #     echo '    index index.php index.html;'; \
-        #     echo '    client_max_body_size 20M;'; \
-        #     echo '    location / {'; \
-        #     echo '        try_files $uri $uri/ /index.php?$query_string;'; \
-        #     echo '    }'; \
-        #     echo '    location ~ \.php$ {'; \
-        #     echo '        try_files $uri =404;'; \
-        #     echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
-        #     echo '        fastcgi_index index.php;'; \
-        #     echo '        include fastcgi_params;'; \
-        #     echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
-        #     echo '        fastcgi_read_timeout 600s;'; \
-        #     echo '    }'; \
-        #     echo '    location ~ /\. { deny all; }'; \
-        #     echo '}'; \
-        # } > /etc/nginx/sites-available/default; \
+        \
+        SSL_DIR="${SSL_DIR:-/etc/ssl/private}"; \
+        SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"; \
+        SSL_KEY="${SSL_KEY:-$SSL_DIR/privkey.pem}"; \
+        SSL_CN="${SSL_CN:-localhost}"; \
+        if [ "$(id -u)" -eq 0 ] && command -v openssl >/dev/null 2>&1; then \
+            if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then \
+                mkdir -p "$(dirname "$SSL_CERT")" "$(dirname "$SSL_KEY")"; \
+                openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+                    -keyout "$SSL_KEY" \
+                    -out "$SSL_CERT" \
+                    -subj "/CN=$SSL_CN" \
+                    -addext "subjectAltName=DNS:$SSL_CN,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1; \
+                chmod 600 "$SSL_KEY"; \
+                chmod 644 "$SSL_CERT"; \
+            fi; \
+        fi; \
         \
         { \
             echo 'server {'; \
@@ -382,25 +377,8 @@ RUN set -eux; \
             echo '}'; \
         } > /etc/nginx/sites-available/default; \
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
-    fi; \
-    \
-    SSL_DIR="${SSL_DIR:-/etc/ssl/private}"; \
-    SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"; \
-    SSL_KEY="${SSL_KEY:-$SSL_DIR/privkey.pem}"; \
-    SSL_CN="${SSL_CN:-localhost}"; \
-    \
-    if [ "$(id -u)" -eq 0 ] && command -v openssl >/dev/null 2>&1; then \
-        if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then \
-            mkdir -p "$(dirname "$SSL_CERT")" "$(dirname "$SSL_KEY")"; \
-            openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-                -keyout "$SSL_KEY" \
-                -out "$SSL_CERT" \
-                -subj "/CN=$SSL_CN" \
-                -addext "subjectAltName=DNS:$SSL_CN,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1; \
-            chmod 600 "$SSL_KEY"; \
-            chmod 644 "$SSL_CERT"; \
-        fi; \
-    fi
+        \
+    fi;
 
 COPY rootfs/ /
 
@@ -413,8 +391,9 @@ RUN set -eux; \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
     ; \
     \
-    #chmod +x /docker-init.d/01-enable-ssl.sh  \
-    chmod +x /docker-init.d/02-install-pla1.sh;  \
+    chmod -x /docker-init.d/01-enable-ssl.sh  \
+    chmod +x /docker-init.d/02-generate-index.php.sh;  \
+    chmod +x /docker-init.d/03-install-pla1.sh;  \
     \
     mkdir -p "${COMPOSER_HOME}"; \
     chown -R www-data:www-data "${COMPOSER_HOME}"; \
