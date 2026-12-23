@@ -322,17 +322,50 @@ RUN set -eux; \
             echo 'pm.max_requests = 500'; \
         } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
         mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
+        # { \
+        #     echo 'server {'; \
+        #     echo '    listen 80 default_server;'; \
+        #     echo '    listen [::]:80 default_server;'; \
+        #     echo '    server_name _;'; \
+        #     echo '    root /var/www/html;'; \
+        #     echo '    index index.php index.html;'; \
+        #     echo '    client_max_body_size 20M;'; \
+        #     echo '    location / {'; \
+        #     echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+        #     echo '    }'; \
+        #     echo '    location ~ \.php$ {'; \
+        #     echo '        try_files $uri =404;'; \
+        #     echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+        #     echo '        fastcgi_index index.php;'; \
+        #     echo '        include fastcgi_params;'; \
+        #     echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+        #     echo '        fastcgi_read_timeout 600s;'; \
+        #     echo '    }'; \
+        #     echo '    location ~ /\. { deny all; }'; \
+        #     echo '}'; \
+        # } > /etc/nginx/sites-available/default; \
+        \
         { \
             echo 'server {'; \
-            echo '    listen 80 default_server;'; \
-            echo '    listen [::]:80 default_server;'; \
+            echo '    listen 80;'; \
+            echo '    listen 443 ssl;'; \
             echo '    server_name _;'; \
+            echo ''; \
             echo '    root /var/www/html;'; \
             echo '    index index.php index.html;'; \
-            echo '    client_max_body_size 20M;'; \
+            echo ''; \
+            echo '    # Certificats SSL (els mateixos que ja fas servir amb Apache)'; \
+            echo '    ssl_certificate     /etc/ssl/private/fullchain.pem;'; \
+            echo '    ssl_certificate_key /etc/ssl/private/privkey.pem;'; \
+            echo ''; \
+            echo '    # Límit de pujada coherent amb UPLOAD_LIMIT de PHP'; \
+            echo '    client_max_body_size 2M;'; \
+            echo ''; \
             echo '    location / {'; \
             echo '        try_files $uri $uri/ /index.php?$query_string;'; \
             echo '    }'; \
+            echo ''; \
+            echo '    # Passa les peticions PHP al contenidor php-fpm pel port 9000'; \
             echo '    location ~ \.php$ {'; \
             echo '        try_files $uri =404;'; \
             echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
@@ -341,7 +374,11 @@ RUN set -eux; \
             echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
             echo '        fastcgi_read_timeout 600s;'; \
             echo '    }'; \
-            echo '    location ~ /\. { deny all; }'; \
+            echo ''; \
+            echo '    # Bloqueja l`accés a fitxers ocults (.htaccess, .git, etc.)'; \
+            echo '    location ~ /\. {'; \
+            echo '        deny all;'; \
+            echo '    }'; \
             echo '}'; \
         } > /etc/nginx/sites-available/default; \
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
