@@ -308,101 +308,62 @@ RUN set -eux; \
         fi; \
         ln -sf /dev/stdout /var/log/nginx/access.log; \
         ln -sf /dev/stderr /var/log/nginx/error.log; \
-        # { \
-        #     echo '[www]'; \
-        #     echo 'user = www-data'; \
-        #     echo 'group = www-data'; \
-        #     echo 'listen = /var/run/php-fpm.sock'; \
-        #     echo 'listen.owner = www-data'; \
-        #     echo 'listen.group = www-data'; \
-        #     echo 'listen.mode = 0660'; \
-        #     echo 'pm = ondemand'; \
-        #     echo 'pm.max_children = 10'; \
-        #     echo 'pm.process_idle_timeout = 10s'; \
-        #     echo 'pm.max_requests = 500'; \
-        # } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
-                cat <<'EOF' > /usr/local/etc/php-fpm.d/zz-socket.conf;
-[www]
-user = www-data
-group = www-data
-listen = /var/run/php-fpm.sock
-listen.owner = www-data
-listen.group = www-data
-listen.mode = 0660
-pm = ondemand
-pm.max_children = 10
-pm.process_idle_timeout = 10s
-pm.max_requests = 500
-EOF;
+        { \
+            echo '[www]'; \
+            echo 'user = www-data'; \
+            echo 'group = www-data'; \
+            echo 'listen = /var/run/php-fpm.sock'; \
+            echo 'listen.owner = www-data'; \
+            echo 'listen.group = www-data'; \
+            echo 'listen.mode = 0660'; \
+            echo 'pm = ondemand'; \
+            echo 'pm.max_children = 10'; \
+            echo 'pm.process_idle_timeout = 10s'; \
+            echo 'pm.max_requests = 500'; \
+        } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
         mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
-        # { \
-        #     echo 'server {'; \
-        #     echo '    listen 80 default_server;'; \
-        #     echo '    listen [::]:80 default_server;'; \
-        #     echo '    server_name _;'; \
-        #     echo '    root /var/www/html;'; \
-        #     echo '    index index.php index.html;'; \
-        #     echo '    client_max_body_size 20M;'; \
-        #     echo '    location / {'; \
-        #     echo '        try_files $uri $uri/ /index.php?$query_string;'; \
-        #     echo '    }'; \
-        #     echo '    location ~ \.php$ {'; \
-        #     echo '        try_files $uri =404;'; \
-        #     echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
-        #     echo '        fastcgi_index index.php;'; \
-        #     echo '        include fastcgi_params;'; \
-        #     echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
-        #     echo '        fastcgi_read_timeout 600s;'; \
-        #     echo '    }'; \
-        #     echo '    location ~ /\. { deny all; }'; \
-        #     echo '}'; \
-        # } > /etc/nginx/sites-available/default; \
-        cat <<EOF > /etc/nginx/sites-available/default
-server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
-    server_name _;
-    root /var/www/html;
-    index index.php index.html;
-    client_max_body_size 20M;
-
-    location / {
-        try_files \$uri \$uri/ /index.php?\$query_string;
-    }
-
-    location ~ \.php\$ {
-        try_files \$uri =404;
-        fastcgi_pass unix:/var/run/php-fpm.sock;
-        fastcgi_index index.php;
-        include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
-        fastcgi_read_timeout 600s;
-    }
-
-    location ~ /\. { deny all; }
-}
-EOF;
+        { \
+            echo 'server {'; \
+            echo '    listen 80 default_server;'; \
+            echo '    listen [::]:80 default_server;'; \
+            echo '    server_name _;'; \
+            echo '    root /var/www/html;'; \
+            echo '    index index.php index.html;'; \
+            echo '    client_max_body_size 20M;'; \
+            echo '    location / {'; \
+            echo '        try_files $uri $uri/ /index.php?$query_string;'; \
+            echo '    }'; \
+            echo '    location ~ \.php$ {'; \
+            echo '        try_files $uri =404;'; \
+            echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+            echo '        fastcgi_index index.php;'; \
+            echo '        include fastcgi_params;'; \
+            echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
+            echo '        fastcgi_read_timeout 600s;'; \
+            echo '    }'; \
+            echo '    location ~ /\. { deny all; }'; \
+            echo '}'; \
+        } > /etc/nginx/sites-available/default; \
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
     fi; \
-    <<EOF
-SSL_DIR="${SSL_DIR:-/etc/ssl/private}"
-SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"
-SSL_KEY="${SSL_KEY:-$SSL_DIR/privkey.pem}"
-SSL_CN="${SSL_CN:-localhost}"
-
-if [ "$(id -u)" -eq 0 ] && command -v openssl >/dev/null 2>&1; then
-    if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then
-        mkdir -p "$(dirname "$SSL_CERT")" "$(dirname "$SSL_KEY")"
-        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-            -keyout "$SSL_KEY" \
-            -out "$SSL_CERT" \
-            -subj "/CN=$SSL_CN" \
-            -addext "subjectAltName=DNS:$SSL_CN,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
-        chmod 600 "$SSL_KEY"
-        chmod 644 "$SSL_CERT"
+    \
+    SSL_DIR="${SSL_DIR:-/etc/ssl/private}"; \
+    SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"; \
+    SSL_KEY="${SSL_KEY:-$SSL_DIR/privkey.pem}"; \
+    SSL_CN="${SSL_CN:-localhost}"; \
+    \
+    if [ "$(id -u)" -eq 0 ] && command -v openssl >/dev/null 2>&1; then \
+        if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then \
+            mkdir -p "$(dirname "$SSL_CERT")" "$(dirname "$SSL_KEY")"; \
+            openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+                -keyout "$SSL_KEY" \
+                -out "$SSL_CERT" \
+                -subj "/CN=$SSL_CN" \
+                -addext "subjectAltName=DNS:$SSL_CN,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1; \
+            chmod 600 "$SSL_KEY"; \
+            chmod 644 "$SSL_CERT"; \
+        fi; \
     fi
-fi
-EOF
 
 COPY rootfs/ /
 
