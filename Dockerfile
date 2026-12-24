@@ -306,9 +306,7 @@ RUN set -eux; \
 		echo 'ignore_repeated_errors = On'; \
 		echo 'ignore_repeated_source = Off'; \
 		echo 'html_errors = Off'; \
-    } > $PHP_INI_DIR/conf.d/error-logging.ini; \
-    \
-    echo "clear_env = no" >> /usr/local/etc/php-fpm.d/zz-docker.conf;
+    } > $PHP_INI_DIR/conf.d/error-logging.ini;
 
 RUN set -eux; \
     if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
@@ -398,15 +396,26 @@ RUN set -eux; \
         } > /etc/nginx/sites-available/default; \
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
         \
+        touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
+        touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx; \
+        touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx-php; \
+    elif [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" != "true" ]; then \
+        touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
+        touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
     fi;
 
 RUN set -eux; \
     \
     chmod +x /etc/s6-overlay/scripts/init-custom.sh \
-             /etc/s6-overlay/s6-rc.d/nginx-php/run \
-             /etc/s6-overlay/s6-rc.d/nginx-php/finish \
              /etc/s6-overlay/s6-rc.d/nginx/run \
              /etc/s6-overlay/s6-rc.d/nginx/finish \
+             /etc/s6-overlay/s6-rc.d/nginx-php/run \
+             /etc/s6-overlay/s6-rc.d/nginx-php/finish \
+    ; \
+    \
+    chmod +x /etc/s6-overlay/scripts/init-custom.sh \
+             /etc/s6-overlay/s6-rc.d/php-fpm/run \
+             /etc/s6-overlay/s6-rc.d/php-fpm/finish \
     ; \
     \
     chmod -x /docker-init.d/01-enable-ssl.sh;  \

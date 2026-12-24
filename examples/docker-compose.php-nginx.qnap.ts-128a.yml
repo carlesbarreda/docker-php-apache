@@ -1,0 +1,64 @@
+# docker network create -d bridge --subnet=172.31.0.0/24 --gateway=172.31.0.1 frontend_net
+
+#networks:
+#  frontend_net:
+#    external: true
+
+services:
+  php-nginx:
+    image: ghcr.io/carlesbarreda/php:8.3-nginx-alpine-latest
+    container_name: php-nginx
+    hostname: php-nginx
+    restart: unless-stopped
+    network_mode: bridge
+    #networks:
+    #  - frontend_net
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: "Europe/Madrid"
+      MEMORY_LIMIT: "96M"
+      OPCACHE_MEMORY: "32"
+
+      PLA_DEBUG_LEVEL: 0
+      #PLA_SESSION_BLOWFISH: "542cc043321ba8bfda44f81a9c7a7d6a29d00ed23438867c1acf59a3d6255190"
+      PLA_LANGUAGE: "auto"
+      #PLA_JPEG_TMPDIR: "/tmp"
+      PLA_SESSION_TIMELIMIT: 300
+
+      LDAP_BASE_DN: "dc=example,dc=com"
+      LDAP_NAME: "localhost"
+      #LDAP_HOST: "ldap://10.0.3.1:389"
+      LDAP_HOST: "ldap://host.docker.internal:389"
+      LDAP_PORT: 0
+      LDAP_TLS: "false"
+      LDAP_BIND_DN_TEMPLATE: "cn=%s,ou=people,dc=example,dc=com"
+      PLA_PASSWORD_HASH: "ssha"
+
+      # RECAPTCHA_ENABLE: "false"
+      # RECAPTCHA_KEY_SITE: "<put-here-key-site>"
+      # RECAPTCHA_KEY_SERVER: "<put-here-key-server>"
+    extra_hosts:
+      #- "host.docker.internal:10.0.3.1"
+      - "host.docker.internal:host-gateway"
+    #volumes:
+    #  #- /share/CACHEDEV1_DATA/Web:/var/www/html
+    #  - /share/CACHEDEV1_DATA/Container/php-nginx/ssl:/etc/ssl/private:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    #mem_limit: 256m
+    #mem_reservation: 64m
+    #cpus: 2.0
+    #deploy:
+    #  resources:
+    #    limits:
+    #      cpus: '2.0'
+    #      memory: 256M
+    #    reservations:
+    #      memory: 64M
