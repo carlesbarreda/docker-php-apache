@@ -143,6 +143,16 @@ jobs:
           os_variant: alpine
           tag_variant: nginx-alpine
           with_nginx: true
+        - php: "8.5"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx-alpine
+          with_nginx: true
+        - php: "8.6"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx-alpine
+          with_nginx: true
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v4

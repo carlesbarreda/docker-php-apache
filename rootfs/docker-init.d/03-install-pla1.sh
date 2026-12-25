@@ -18,7 +18,8 @@ if [ ! -d "${PKG_PATH}" ]; then
 	curl -fsSL "${PKG_URL}" | tar -C "$(dirname "${TMP}")" --no-same-owner --no-same-permissions -zxpf -
 
 	sed -i 's/1\.2\.6\.6/1.2.6.7/' "${TMP}/VERSION"
-
+	sed -i '116,118s/^/#/' "${TMP}/lib/common.php"
+	sed -i '148s/./#c/3' "${TMP}/lib/functions.php"
 	sed -i '161i\
 \
 		case E_DEPRECATED:\
