@@ -6,6 +6,29 @@ set -x
 if [ ! -f "/var/www/html/index.php" ]; then
 	cat <<'EOF' > "/var/www/html/index.php"
 <?php
+define('TEXT_DEFAULT_LDAP_NAME', 'Servidor LDAP');
+define('TEXT_LDAP_ADMIN_DESCRIPTION', 'Administració del directori LDAP');
+define('TEXT_PHP_INFO_DESCRIPTION', 'Configuració i mòduls de PHP');
+define('TEXT_DEFAULT_SERVER', 'PHP Built-in');
+define('TEXT_DASHBOARD', 'Dashboard');
+define('TEXT_APPLICATIONS', 'Aplicacions');
+define('TEXT_SERVICES_STATUS', 'Estat dels Serveis');
+define('TEXT_ONLINE', 'ONLINE');
+define('TEXT_OFFLINE', 'OFFLINE');
+define('TEXT_NO_RESPONSE', 'Sense resposta');
+define('TEXT_CONTAINER_RESOURCES', 'Recursos del Contenidor');
+define('TEXT_CPU_LOAD', 'Càrrega CPU (1m / 5m / 15m)');
+define('TEXT_MEMORY', 'Memòria RAM');
+define('TEXT_MEMORY_IN_USE', '%s%% en ús');
+define('TEXT_STORAGE', 'Emmagatzematge (/)');
+define('TEXT_STORAGE_USED', '%s%% ocupat (%s lliures)');
+define('TEXT_WEB_SERVER', 'Servidor Web');
+define('TEXT_EXTENSIONS_LABEL', 'Extensions:');
+define('TEXT_EXTENSIONS_LOADED', '%s carregades');
+define('TEXT_PHP_EXTENSIONS', 'Extensions PHP (%s)');
+define('TEXT_PHP_LDAP_REQUIREMENTS', 'Requisits clau per a phpLDAPadmin:');
+define('TEXT_ALL_EXTENSIONS_LOADED', 'Totes les extensions carregades:');
+
 // --- 1. COMPROVADOR DE PORTS (PING TCP) ---
 function checkPort($host, $port, $timeout = 0.5) {
     $start = microtime(true);
@@ -29,7 +52,7 @@ function parseServiceUrl($url, $defaultPort = 389) {
 }
 
 $ldapUrl  = getenv('LDAP_HOST') ?: 'ldap://localhost:389';
-$ldapName = getenv('LDAP_NAME') ?: 'Servidor LDAP';
+$ldapName = getenv('LDAP_NAME') ?: TEXT_DEFAULT_LDAP_NAME;
 list($ldapHost, $ldapPort) = parseServiceUrl($ldapUrl, (int)(getenv('LDAP_PORT') ?: 389));
 
 $services = [
@@ -47,11 +70,8 @@ if ($envChecks = getenv('SERVICE_CHECKS')) {
 }
 
 // --- 2. CONFIGURACIÓ D'ENLLAÇOS ---
-$links = [
-    ['name' => 'phpLDAPadmin', 'url' => '/pla1',   'desc' => 'Administració del directori LDAP', 'icon' => '👥'],
-    ['name' => 'PHP Info',     'url' => '?info=1', 'desc' => 'Configuració i mòduls de PHP',   'icon' => '🐘'],
-];
-
+$links = [];
+$links[] = ['name' => 'phpLDAPadmin', 'url' => '/pla1',   'desc' => TEXT_LDAP_ADMIN_DESCRIPTION, 'icon' => '👥'];
 if ($envLinks = getenv('APP_LINKS')) {
     $links = [];
     foreach (explode(',', $envLinks) as $item) {
@@ -66,6 +86,7 @@ if ($envLinks = getenv('APP_LINKS')) {
         }
     }
 }
+$links[] = ['name' => 'PHP Info',     'url' => '?info=1', 'desc' => TEXT_PHP_INFO_DESCRIPTION,   'icon' => '🐘'];
 
 if (isset($_GET['info']) && $_GET['info'] === '1') {
     phpinfo();
@@ -76,7 +97,7 @@ if (isset($_GET['info']) && $_GET['info'] === '1') {
 $hostname = gethostname() ?: 'localhost';
 $os       = php_uname('s') . ' ' . php_uname('r');
 $phpVer   = PHP_VERSION;
-$server   = $_SERVER['SERVER_SOFTWARE'] ?? 'PHP Built-in';
+$server   = $_SERVER['SERVER_SOFTWARE'] ?? TEXT_DEFAULT_SERVER;
 $load     = function_exists('sys_getloadavg') ? sys_getloadavg() : [0, 0, 0];
 
 $memTotal = 0; $memAvail = 0;
@@ -111,7 +132,7 @@ function formatBytes($bytes) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($hostname) ?> — Dashboard</title>
+    <title><?= htmlspecialchars($hostname) ?> — <?= TEXT_DASHBOARD ?></title>
     <style>
         :root {
             --bg: #0f172a; --card: #1e293b; --card-hover: #334155;
@@ -171,7 +192,7 @@ function formatBytes($bytes) {
         <span><?= htmlspecialchars($os) ?> · PHP <?= htmlspecialchars($phpVer) ?></span>
     </header>
 
-    <h2>Aplicacions</h2>
+    <h2><?= TEXT_APPLICATIONS ?></h2>
     <div class="grid">
         <?php foreach ($links as $app): ?>
             <a class="card" href="<?= htmlspecialchars($app['url']) ?>">
@@ -186,7 +207,7 @@ function formatBytes($bytes) {
         <?php endforeach; ?>
     </div>
 
-    <h2>Estat dels Serveis</h2>
+    <h2><?= TEXT_SERVICES_STATUS ?></h2>
     <div class="grid">
         <?php foreach ($services as $srv): ?>
             <?php $status = checkPort($srv['host'], $srv['port']); ?>
@@ -194,51 +215,50 @@ function formatBytes($bytes) {
                 <div class="card-header">
                     <span class="title"><?= htmlspecialchars($srv['name']) ?></span>
                     <?php if ($status['up']): ?>
-                        <span class="badge badge-up"><span class="dot"></span> ONLINE</span>
+                        <span class="badge badge-up"><span class="dot"></span> <?= TEXT_ONLINE ?></span>
                     <?php else: ?>
-                        <span class="badge badge-down"><span class="dot"></span> OFFLINE</span>
+                        <span class="badge badge-down"><span class="dot"></span> <?= TEXT_OFFLINE ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="desc">
                     <?= htmlspecialchars($srv['host']) ?>:<?= $srv['port'] ?>
-                    <?= $status['up'] ? " · {$status['ms']} ms" : ' · Sense resposta' ?>
+                    <?= $status['up'] ? " · {$status['ms']} ms" : ' · ' . TEXT_NO_RESPONSE ?>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
 
-    <h2>Recursos del Contenidor</h2>
+    <h2><?= TEXT_CONTAINER_RESOURCES ?></h2>
     <div class="grid">
         <div class="card">
-            <div class="desc">Càrrega CPU (1m / 5m / 15m)</div>
-            <div class="stat-val"><?= number_format($load[0], 2) ?> · <?= number_format($load[1], 2) ?></div>
-            <div class="desc">15 min: <?= number_format($load[2], 2) ?></div>
+            <div class="desc"><?= TEXT_CPU_LOAD ?></div>
+            <div class="stat-val"><?= number_format($load[0], 2) ?> · <?= number_format($load[1], 2) ?> · <?= number_format($load[2], 2) ?></div>
         </div>
 
         <div class="card">
-            <div class="desc">Memòria RAM</div>
+            <div class="desc"><?= TEXT_MEMORY ?></div>
             <div class="stat-val"><?= $memUsed ?> / <?= $memTotal ?> MB</div>
-            <div class="desc"><?= $memPct ?>% en ús</div>
+            <div class="desc"><?= sprintf(TEXT_MEMORY_IN_USE, $memPct) ?></div>
             <div class="bar"><div class="bar-fill" style="width: <?= $memPct ?>%"></div></div>
         </div>
 
         <div class="card">
-            <div class="desc">Emmagatzematge (/)</div>
+            <div class="desc"><?= TEXT_STORAGE ?></div>
             <div class="stat-val"><?= formatBytes($diskUsed) ?> / <?= formatBytes($diskTotal) ?></div>
-            <div class="desc"><?= $diskPct ?>% ocupat (<?= formatBytes($diskFree) ?> lliures)</div>
+            <div class="desc"><?= sprintf(TEXT_STORAGE_USED, $diskPct, formatBytes($diskFree)) ?></div>
             <div class="bar"><div class="bar-fill" style="width: <?= $diskPct ?>%"></div></div>
         </div>
 
         <div class="card">
-            <div class="desc">Servidor Web</div>
+            <div class="desc"><?= TEXT_WEB_SERVER ?></div>
             <div class="stat-val" style="font-size: 1rem; margin-top: 0.5rem;"><?= htmlspecialchars($server) ?></div>
-            <div class="desc">Extensions: <?= count($loadedExts) ?> carregades</div>
+            <div class="desc"><?= TEXT_EXTENSIONS_LABEL ?> <?= sprintf(TEXT_EXTENSIONS_LOADED, count($loadedExts)) ?></div>
         </div>
     </div>
 
-    <h2>Extensions PHP (<?= count($loadedExts) ?>)</h2>
+    <h2><?= sprintf(TEXT_PHP_EXTENSIONS, count($loadedExts)) ?></h2>
     <div class="card" style="margin-bottom: 2.5rem;">
-        <div class="desc">Requisits clau per a phpLDAPadmin:</div>
+        <div class="desc"><?= TEXT_PHP_LDAP_REQUIREMENTS ?></div>
         <div class="tag-list" style="margin-bottom: 1.25rem;">
             <?php foreach ($requiredExts as $ext): ?>
                 <?php $ok = extension_loaded($ext); ?>
@@ -248,7 +268,7 @@ function formatBytes($bytes) {
             <?php endforeach; ?>
         </div>
 
-        <div class="desc">Totes les extensions carregades:</div>
+        <div class="desc"><?= TEXT_ALL_EXTENSIONS_LOADED ?></div>
         <div class="tag-list">
             <?php foreach ($loadedExts as $ext): ?>
                 <span class="tag"><?= htmlspecialchars($ext) ?></span>

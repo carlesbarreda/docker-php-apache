@@ -16,6 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+        # # - apache-bookworm -
         # - php: "8.2"
         #   variant: apache
         #   os_variant: bookworm
@@ -31,23 +32,7 @@ jobs:
         #   os_variant: bookworm
         #   tag_variant: apache-bookworm
         #   with_nginx: false
-        # # - - - - - - - - - - - 
-        # - php: "8.2"
-        #   variant: apache
-        #   os_variant: trixie
-        #   tag_variant: apache-trixie
-        #   with_nginx: false
-        # - php: "8.3"
-        #   variant: apache
-        #   os_variant: trixie
-        #   tag_variant: apache-trixie
-        #   with_nginx: false
-        # - php: "8.4"
-        #   variant: apache
-        #   os_variant: trixie
-        #   tag_variant: apache-trixie
-        #   with_nginx: false
-        # # - - - - - - - - - - - 
+        # # - fpm-bookworm -
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: bookworm
@@ -63,12 +48,12 @@ jobs:
         #   os_variant: bookworm
         #   tag_variant: fpm-bookworm
         #   with_nginx: false
-        # # - - - - - - - - - - - 
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: bookworm
-        #   tag_variant: nginx-bookworm
-        #   with_nginx: true
+        # # - nginx-bookworm -
+        - php: "8.2"
+          variant: fpm
+          os_variant: bookworm
+          tag_variant: nginx-bookworm
+          with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: bookworm
@@ -79,7 +64,23 @@ jobs:
           os_variant: bookworm
           tag_variant: nginx-bookworm
           with_nginx: true
-        # # - - - - - - - - - - - 
+        # # - apache-trixie -
+        # - php: "8.2"
+        #   variant: apache
+        #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
+        # - php: "8.3"
+        #   variant: apache
+        #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
+        # - php: "8.4"
+        #   variant: apache
+        #   os_variant: trixie
+        #   tag_variant: apache-trixie
+        #   with_nginx: false
+        # # - fpm-trixie -
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: trixie
@@ -95,12 +96,12 @@ jobs:
         #   os_variant: trixie
         #   tag_variant: fpm-trixie
         #   with_nginx: false
-        # # - - - - - - - - - - - 
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: trixie
-        #   tag_variant: nginx-trixie
-        #   with_nginx: true
+        # # - nginx-trixie -
+        - php: "8.2"
+          variant: fpm
+          os_variant: trixie
+          tag_variant: nginx-trixie
+          with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: trixie
@@ -111,7 +112,7 @@ jobs:
           os_variant: trixie
           tag_variant: nginx-trixie
           with_nginx: true
-        # # - - - - - - - - - - - 
+        # # - fpm-alpine -
         # - php: "8.2"
         #   variant: fpm
         #   os_variant: alpine
@@ -127,28 +128,18 @@ jobs:
         #   os_variant: alpine
         #   tag_variant: fpm-alpine
         #   with_nginx: false
-        # # - - - - - - - - - - - 
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: nginx-alpine
-        #   with_nginx: true
+        # # - nginx-alpine -
+        - php: "8.2"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: nginx-alpine
+          with_nginx: true
         - php: "8.3"
           variant: fpm
           os_variant: alpine
           tag_variant: nginx-alpine
           with_nginx: true
         - php: "8.4"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: nginx-alpine
-          with_nginx: true
-        - php: "8.5"
-          variant: fpm
-          os_variant: alpine
-          tag_variant: nginx-alpine
-          with_nginx: true
-        - php: "8.6"
           variant: fpm
           os_variant: alpine
           tag_variant: nginx-alpine
