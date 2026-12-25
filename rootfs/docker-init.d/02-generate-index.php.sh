@@ -70,8 +70,10 @@ if ($envChecks = getenv('SERVICE_CHECKS')) {
 }
 
 // --- 2. CONFIGURACIÓ D'ENLLAÇOS ---
-$links = [];
-$links[] = ['name' => 'phpLDAPadmin', 'url' => '/pla1',   'desc' => TEXT_LDAP_ADMIN_DESCRIPTION, 'icon' => '👥'];
+$links = [
+    ['name' => 'phpLDAPadmin', 'url' => '/pla1',   'desc' => TEXT_LDAP_ADMIN_DESCRIPTION, 'icon' => '👥'],
+    ['name' => 'PHP Info',     'url' => '?info=1', 'desc' => TEXT_PHP_INFO_DESCRIPTION,   'icon' => '🐘'],
+];
 if ($envLinks = getenv('APP_LINKS')) {
     $links = [];
     foreach (explode(',', $envLinks) as $item) {
@@ -86,7 +88,6 @@ if ($envLinks = getenv('APP_LINKS')) {
         }
     }
 }
-$links[] = ['name' => 'PHP Info',     'url' => '?info=1', 'desc' => TEXT_PHP_INFO_DESCRIPTION,   'icon' => '🐘'];
 
 if (isset($_GET['info']) && $_GET['info'] === '1') {
     phpinfo();
@@ -195,7 +196,7 @@ function formatBytes($bytes) {
     <h2><?= TEXT_APPLICATIONS ?></h2>
     <div class="grid">
         <?php foreach ($links as $app): ?>
-            <a class="card" href="<?= htmlspecialchars($app['url']) ?>">
+            <a class="card" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($app['url']) ?>">
                 <div class="card-header">
                     <div class="card-title-group">
                         <span class="icon"><?= $app['icon'] ?></span>
