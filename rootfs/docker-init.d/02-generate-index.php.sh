@@ -146,9 +146,13 @@ function formatBytes($bytes) {
             background: var(--bg); color: var(--text);
             padding: 2rem; max-width: 1100px; margin: 0 auto;
         }
-        header {
+        /* header {
             display: flex; justify-content: space-between; align-items: center;
             border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 2rem;
+        } */
+        header {
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem;
         }
         header h1 { font-size: 1.5rem; font-weight: 600; }
         header span { color: var(--muted); font-size: 0.9rem; }
@@ -188,9 +192,46 @@ function formatBytes($bytes) {
     </style>
 </head>
 <body>
-    <header>
+    <!-- <header>
         <h1>🖥️ <?= htmlspecialchars($hostname) ?></h1>
         <span><?= htmlspecialchars($os) ?> · PHP <?= htmlspecialchars($phpVer) ?></span>
+    </header> -->
+    <header>
+        <div class="grid" style="margin-bottom: 0rem;">
+            <div class="cardu">
+                <div style="display: flex;"> 
+                    <div style="display: flex; align-items: center; font-size: 1.5rem; font-weight: 600; margin-right: 0.5rem;">
+                        🖥️
+                    </div>
+                    <div style="text-align: center;">
+                        <h1 style="text-align: center;"><?= htmlspecialchars($hostname) ?></h1>
+                        <div class="stat-val" style="font-size: 1rem; margin-top: 0.2rem;"><?= htmlspecialchars($os) ?></div>
+                        <div class="stat-val" style="font-size: 1rem; margin-top: 0.2rem;">PHP <?= htmlspecialchars($phpVer) ?></div>
+                        <div class="stat-val" style="font-size: 1rem; margin-top: 0.2rem;"><?= htmlspecialchars($server) ?></div>
+                        <div class="desc"><?= TEXT_EXTENSIONS_LABEL ?> <?= sprintf(TEXT_EXTENSIONS_LOADED, count($loadedExts)) ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="desc"><?= TEXT_CPU_LOAD ?></div>
+                <div class="stat-val"><?= number_format($load[0], 2) ?> · <?= number_format($load[1], 2) ?> · <?= number_format($load[2], 2) ?></div>
+            </div>
+
+            <div class="card">
+                <div class="desc"><?= TEXT_MEMORY ?></div>
+                <div class="stat-val"><?= $memUsed ?> / <?= $memTotal ?> MB</div>
+                <div class="desc"><?= sprintf(TEXT_MEMORY_IN_USE, $memPct) ?></div>
+                <div class="bar"><div class="bar-fill" style="width: <?= $memPct ?>%"></div></div>
+            </div>
+
+            <div class="card">
+                <div class="desc"><?= TEXT_STORAGE ?></div>
+                <div class="stat-val"><?= formatBytes($diskUsed) ?> / <?= formatBytes($diskTotal) ?></div>
+                <div class="desc"><?= sprintf(TEXT_STORAGE_USED, $diskPct, formatBytes($diskFree)) ?></div>
+                <div class="bar"><div class="bar-fill" style="width: <?= $diskPct ?>%"></div></div>
+            </div>
+        </div>
     </header>
 
     <h2><?= TEXT_APPLICATIONS ?></h2>
@@ -229,7 +270,7 @@ function formatBytes($bytes) {
         <?php endforeach; ?>
     </div>
 
-    <h2><?= TEXT_CONTAINER_RESOURCES ?></h2>
+    <!-- <h2><?= TEXT_CONTAINER_RESOURCES ?></h2>
     <div class="grid">
         <div class="card">
             <div class="desc"><?= TEXT_CPU_LOAD ?></div>
@@ -255,7 +296,7 @@ function formatBytes($bytes) {
             <div class="stat-val" style="font-size: 1rem; margin-top: 0.5rem;"><?= htmlspecialchars($server) ?></div>
             <div class="desc"><?= TEXT_EXTENSIONS_LABEL ?> <?= sprintf(TEXT_EXTENSIONS_LOADED, count($loadedExts)) ?></div>
         </div>
-    </div>
+    </div> -->
 
     <h2><?= sprintf(TEXT_PHP_EXTENSIONS, count($loadedExts)) ?></h2>
     <div class="card" style="margin-bottom: 2.5rem;">
