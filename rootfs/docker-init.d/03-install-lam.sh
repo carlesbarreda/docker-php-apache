@@ -14,7 +14,8 @@ PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/releases/download/${PKG_VER}
 #PKG_VER=$(curl -fsSL "https://www.phpmyadmin.net/home_page/version.txt" | awk 'NR==1 {print $1}')
 #PKG_URL="https://files.phpmyadmin.net/phpMyAdmin/${PKG_VER}/phpMyAdmin-${PKG_VER}-all-languages.tar.gz"
 
-PKG_PATH="/var/www/apps/lam"
+#PKG_PATH="/var/www/apps/lam"
+PKG_PATH="/var/www/html/lam"
 
 if [ ! -d "${PKG_PATH}" ]; then
 	TMP="/tmp/${PKG_FILE}-${PKG_VER}"
@@ -37,35 +38,35 @@ if [ ! -d "${PKG_PATH}" ]; then
 	mv "${TMP}" "${PKG_PATH}"
 fi
 
-if [ ! -f "/etc/nginx/apps-available/lam.conf" ]; then
-	cat > "/etc/nginx/apps-available/lam.conf" <<EOF
-# Redirigim /lam a /lam/ perquè les rutes relatives de PLA funcionin bé
-location = /lam {
-    return 301 \$scheme://\$http_host/lam/;
-}
+# if [ ! -f "/etc/nginx/apps-available/lam.conf" ]; then
+# 	cat > "/etc/nginx/apps-available/lam.conf" <<EOF
+# # Redirigim /lam a /lam/ perquè les rutes relatives de PLA funcionin bé
+# location = /lam {
+#     return 301 \$scheme://\$http_host/lam/;
+# }
 
-location ^~ /lam/ {
-    alias /var/www/apps/lam/;
-    index index.php;
+# location ^~ /lam/ {
+#     alias /var/www/apps/lam/;
+#     index index.php;
 
-    # Protegim fitxers ocults i directoris interns de PLA
-    location ~ ^/lam/(\.|config|lib|templates|hooks) {
-        deny all;
-    }
+#     # Protegim fitxers ocults i directoris interns de PLA
+#     location ~ ^/lam/(\.|config|lib|templates|hooks) {
+#         deny all;
+#     }
 
-    # Executem els fitxers PHP dins de l'alias
-    location ~ ^/lam/(.+\.php)\$ {
-        alias /var/www/apps/lam/\$1;
-        fastcgi_pass unix:/var/run/php-fpm.sock;
-        fastcgi_index index.php;
-        include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME \$request_filename;
-        fastcgi_read_timeout 600s;
-    }
-}
-EOF
-	ln -sf /etc/nginx/apps-available/lam.conf /etc/nginx/apps-enabled/lam.conf
-fi
+#     # Executem els fitxers PHP dins de l'alias
+#     location ~ ^/lam/(.+\.php)\$ {
+#         alias /var/www/apps/lam/\$1;
+#         fastcgi_pass unix:/var/run/php-fpm.sock;
+#         fastcgi_index index.php;
+#         include fastcgi_params;
+#         fastcgi_param SCRIPT_FILENAME \$request_filename;
+#         fastcgi_read_timeout 600s;
+#     }
+# }
+# EOF
+# 	ln -sf /etc/nginx/apps-available/lam.conf /etc/nginx/apps-enabled/lam.conf
+# fi
 
 # if [ ! -f "${PKG_PATH}/config.inc.php" ]; then
 # 	cat > "${PKG_PATH}/config.inc.php" <<EOF
