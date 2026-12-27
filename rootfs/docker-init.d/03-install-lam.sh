@@ -11,24 +11,18 @@ PKG_NAME="lam"
 PKG_FILE="ldap-account-manager"
 PKG_VER="9.8"
 PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/releases/download/${PKG_VER}/${PKG_FILE}-${PKG_VER}.tar.bz2"
-#PKG_VER=$(curl -fsSL "https://www.phpmyadmin.net/home_page/version.txt" | awk 'NR==1 {print $1}')
-#PKG_URL="https://files.phpmyadmin.net/phpMyAdmin/${PKG_VER}/phpMyAdmin-${PKG_VER}-all-languages.tar.gz"
 
-#PKG_PATH="/var/www/apps/lam"
-PKG_PATH="/var/www/html/lam"
+PKG_PATH="/var/www/apps/lam"
 
 if [ ! -d "${PKG_PATH}" ]; then
 	TMP="/tmp/${PKG_FILE}-${PKG_VER}"
 	curl -fsSL "${PKG_URL}" | tar -C "$(dirname "${TMP}")" --no-same-owner --no-same-permissions -jxpf -
 
 	if id "${WEB_USER}" >/dev/null 2>&1; then
-		# mkdir -p "${TMP}/tmp"
-		# mkdir -p "${TMP}/save"
+		cp "${TMP}/config/config.cfg.sample" "${TMP}/config/config.cfg"
 		chown -R "${WEB_USER}:${WEB_GROUP}" "${TMP}"
 		find "${TMP}" -type d -exec chmod 755 {} +
 		find "${TMP}" -type f -exec chmod 644 {} +
-		# chmod 770 "${TMP}/tmp"
-		# chmod 770 "${TMP}/save"
 		chmod 770 "${TMP}/lib/lamdaemon.pl"
 	else
 		echo "NOTICE: User ${WEB_USER} does not exist; the current permissions are maintained." >&2
@@ -38,35 +32,51 @@ if [ ! -d "${PKG_PATH}" ]; then
 	mv "${TMP}" "${PKG_PATH}"
 fi
 
-# if [ ! -f "/etc/nginx/apps-available/lam.conf" ]; then
-# 	cat > "/etc/nginx/apps-available/lam.conf" <<EOF
-# # Redirigim /lam a /lam/ perquè les rutes relatives de PLA funcionin bé
-# location = /lam {
-#     return 301 \$scheme://\$http_host/lam/;
-# }
+if [ ! -f "/etc/nginx/apps-available/lam.conf" ]; then
+	cat > "/etc/nginx/apps-available/lam.conf" <<EOF
+# Redirigim /lam a /lam/ perquè les rutes relatives de PLA funcionin bé
+location = /lam {
+    return 301 \$scheme://\$http_host/lam/;
+}
 
-# location ^~ /lam/ {
-#     alias /var/www/apps/lam/;
-#     index index.php;
+location ^~ /lam/ {
+    index index.html;
+    alias /var/www/apps/lam/;
+		autoindex off;
+		# HSTS header to enforce https:// connections
+		# add_header Strict-Transport-Security "max-age=31536000";
 
-#     # Protegim fitxers ocults i directoris interns de PLA
-#     location ~ ^/lam/(\.|config|lib|templates|hooks) {
-#         deny all;
-#     }
+    # Protegim fitxers ocults i directoris interns de PLA
+    # location ~ ^/lam/(\.|config|lib|templates|hooks) {
+    #     deny all;
+    # }
 
-#     # Executem els fitxers PHP dins de l'alias
-#     location ~ ^/lam/(.+\.php)\$ {
-#         alias /var/www/apps/lam/\$1;
-#         fastcgi_pass unix:/var/run/php-fpm.sock;
-#         fastcgi_index index.php;
-#         include fastcgi_params;
-#         fastcgi_param SCRIPT_FILENAME \$request_filename;
-#         fastcgi_read_timeout 600s;
-#     }
-# }
-# EOF
-# 	ln -sf /etc/nginx/apps-available/lam.conf /etc/nginx/apps-enabled/lam.conf
-# fi
+    # Executem els fitxers PHP dins de l'alias
+    # location ~ ^/lam/(.+\.php)\$ {
+    #     alias /var/www/apps/lam/\$1;
+    #     fastcgi_pass unix:/var/run/php-fpm.sock;
+    #     fastcgi_index index.php;
+    #     include fastcgi_params;
+    #     fastcgi_param SCRIPT_FILENAME \$request_filename;
+    #     fastcgi_read_timeout 600s;
+    # }
+
+		location ~ \.php\$ {
+				fastcgi_split_path_info ^(.+\.php)(/.+)\$;
+				fastcgi_pass unix:/var/run/php-fpm.sock;
+				fastcgi_index index.php;
+				fastcgi_param SCRIPT_FILENAME \$request_filename;
+				include fastcgi_params;
+		}
+
+		location ~ /lam/(tmp/internal|sess|config|lib|help|locale) {
+			deny all;
+			return 403;
+		}
+}
+EOF
+	ln -sf /etc/nginx/apps-available/lam.conf /etc/nginx/apps-enabled/lam.conf
+fi
 
 # if [ ! -f "${PKG_PATH}/config.inc.php" ]; then
 # 	cat > "${PKG_PATH}/config.inc.php" <<EOF
