@@ -70,7 +70,6 @@ if [ ! -f "${PKG_PATH}/config.inc.php" ]; then
 	cat > "${PKG_PATH}/config.inc.php" <<EOF
 <?php
 
-// https://github.com/phpmyadmin/phpmyadmin
 // https://docs.phpmyadmin.net/es/latest/
 
 /**
