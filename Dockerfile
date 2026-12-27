@@ -423,6 +423,7 @@ RUN set -eux; \
     \
     chmod +x /docker-init.d/01-install-pla1.sh;  \
     chmod +x /docker-init.d/02-install-pma.sh;  \
+    chmod +x /docker-init.d/03-install-lam.sh;  \
     chmod -x /docker-init.d/98-enable-ssl.sh;  \
     chmod +x /docker-init.d/99-generate-index.php.sh;  \
     \
