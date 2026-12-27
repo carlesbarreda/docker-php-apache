@@ -40,6 +40,9 @@ server {
     # Límit de pujada coherent amb UPLOAD_LIMIT de PHP
     client_max_body_size 2M;
 
+    # Carreguem la configuració modular
+    include /etc/nginx/apps-enabled/*.conf;
+
     location / {
         try_files \$uri \$uri/ /index.php?\$query_string;
     }

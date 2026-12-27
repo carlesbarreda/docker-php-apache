@@ -11,7 +11,6 @@ PKG_NAME="phpLDAPadmin"
 PKG_BRANCH="BRANCH-1.2"
 PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/heads/${PKG_BRANCH}.tar.gz"
 
-#PKG_PATH="/var/www/html/pla1"
 PKG_PATH="/var/www/apps/pla1"
 
 if [ ! -d "${PKG_PATH}" ]; then
