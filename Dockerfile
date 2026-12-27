@@ -310,14 +310,14 @@ RUN set -eux; \
 
 RUN set -eux; \
     if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
+        ln -sf /dev/stdout /var/log/nginx/access.log; \
+        ln -sf /dev/stderr /var/log/nginx/error.log; \
         if [ "${OS_VARIANT}" = "alpine" ]; then \
             sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
             sed -i 's/^\tinclude \/etc\/nginx\/http\.d\/\*\.conf;/\t#include \/etc\/nginx\/http\.d\/\*\.conf;\n\tinclude \/etc\/nginx\/sites-enabled\/\*;/' /etc/nginx/nginx.conf; \
         else \
             mv /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
         fi; \
-        ln -sf /dev/stdout /var/log/nginx/access.log; \
-        ln -sf /dev/stderr /var/log/nginx/error.log; \
         { \
             echo '[global]'; \
             echo 'daemonize = no'; \
@@ -339,7 +339,7 @@ RUN set -eux; \
             echo 'pm.process_idle_timeout = 10s'; \
             echo 'pm.max_requests = 500'; \
         } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
-        mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /var/www/html; \
+        mkdir -p /etc/nginx/http.d /etc/nginx/sites-available /etc/nginx/sites-enabled /etc/nginx/apps-available /etc/nginx/apps-enabled /var/www/html; \
         \
         SSL_DIR="${SSL_DIR:-/etc/ssl/private}"; \
         SSL_CERT="${SSL_CERT:-$SSL_DIR/fullchain.pem}"; \
@@ -373,6 +373,9 @@ RUN set -eux; \
             echo ''; \
             echo '    # Límit de pujada coherent amb UPLOAD_LIMIT de PHP'; \
             echo '    client_max_body_size 2M;'; \
+            echo ''; \
+            echo '    # Carreguem la configuració modular'; \
+            echo '    include /etc/nginx/apps-enabled/*.conf;'; \
             echo ''; \
             echo '    location / {'; \
             echo '        try_files $uri $uri/ /index.php?$query_string;'; \

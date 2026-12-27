@@ -11,7 +11,8 @@ PKG_NAME="phpLDAPadmin"
 PKG_BRANCH="BRANCH-1.2"
 PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/heads/${PKG_BRANCH}.tar.gz"
 
-PKG_PATH="/var/www/html/pla1"
+#PKG_PATH="/var/www/html/pla1"
+PKG_PATH="/var/www/apps/pla1"
 
 if [ ! -d "${PKG_PATH}" ]; then
 	TMP="/tmp/${PKG_NAME}-${PKG_BRANCH}"
@@ -36,6 +37,36 @@ if [ ! -d "${PKG_PATH}" ]; then
 
 	mkdir -p "$(dirname "${PKG_PATH}")"
 	mv "${TMP}" "${PKG_PATH}"
+fi
+
+if [ ! -f "/etc/nginx/apps-available/pla1.conf" ]; then
+	cat > "/etc/nginx/apps-available/pla1.conf" <<EOF
+# Redirigim /pla1 a /pla1/ perquè les rutes relatives de PLA funcionin bé
+location = /pla1 {
+    return 301 \$scheme://\$http_host/pla1/;
+}
+
+location ^~ /pla1/ {
+    alias /var/www/apps/pla1/htdocs/;
+    index index.php;
+
+    # Protegim fitxers ocults i directoris interns de PLA
+    location ~ ^/pla1/(\.|config|lib|templates|hooks) {
+        deny all;
+    }
+
+    # Executem els fitxers PHP dins de l'alias
+    location ~ ^/pla1/(.+\.php)\$ {
+        alias /var/www/pla1/\$1;
+        fastcgi_pass unix:/var/run/php-fpm.sock;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME \$request_filename;
+        fastcgi_read_timeout 600s;
+    }
+}
+EOF
+	ln -sf /etc/nginx/apps-available/pla1.conf /etc/nginx/apps-enabled/pla1.conf
 fi
 
 if [ ! -f "${PKG_PATH}/config/config.php" ]; then
