@@ -6,27 +6,19 @@ set -x
 WEB_USER="www-data"
 WEB_GROUP="www-data"
 
-PKG_USER="phpmyadmin"
-PKG_NAME="phpmyadmin"
-PKG_TAGS="RELEASE_5_2_3"
+#PKG_USER="phpmyadmin"
+#PKG_NAME="phpmyadmin"
+#PKG_TAGS="RELEASE_5_2_3"
 #PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/tags/${PKG_TAGS}.tar.gz"
-PKG_URL="https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.tar.gz"
+PKG_VER=$(curl -fsSL "https://www.phpmyadmin.net/home_page/version.txt" | awk 'NR==1 {print $1}')
+PKG_URL="https://files.phpmyadmin.net/phpMyAdmin/${PKG_VER}/phpMyAdmin-${PKG_VER}-all-languages.tar.gz"
 
 PKG_PATH="/var/www/apps/pma"
 
 if [ ! -d "${PKG_PATH}" ]; then
 	#TMP="/tmp/${PKG_NAME}-${PKG_TAGS}"
-	TMP="/tmp/phpMyAdmin-5.2.3-all-languages"
+	TMP="/tmp/phpMyAdmin-${PKG_VER}-all-languages"
 	curl -fsSL "${PKG_URL}" | tar -C "$(dirname "${TMP}")" --no-same-owner --no-same-permissions -zxpf -
-
-# 	sed -i 's/1\.2\.6\.6/1.2.6.7/' "${TMP}/VERSION"
-# 	sed -i '116,118s/^/#/' "${TMP}/lib/common.php"
-# 	sed -i '148s/./#c/3' "${TMP}/lib/functions.php"
-# 	sed -i '161i\
-# \
-# 		case E_DEPRECATED:\
-# 		case E_USER_DEPRECATED:\
-# 			return true;' "${TMP}/lib/functions.php"
 
 	if id "${WEB_USER}" >/dev/null 2>&1; then
 		mkdir -p "${TMP}/tmp"
