@@ -9,12 +9,14 @@ WEB_GROUP="www-data"
 PKG_USER="phpmyadmin"
 PKG_NAME="phpmyadmin"
 PKG_TAGS="RELEASE_5_2_3"
-PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/tags/${PKG_TAGS}.tar.gz"
+#PKG_URL="https://github.com/${PKG_USER}/${PKG_NAME}/archive/refs/tags/${PKG_TAGS}.tar.gz"
+PKG_URL="https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.tar.gz"
 
 PKG_PATH="/var/www/apps/pma"
 
 if [ ! -d "${PKG_PATH}" ]; then
-	TMP="/tmp/${PKG_NAME}-${PKG_TAGS}"
+	#TMP="/tmp/${PKG_NAME}-${PKG_TAGS}"
+	TMP="/tmp/phpMyAdmin-5.2.3-all-languages"
 	curl -fsSL "${PKG_URL}" | tar -C "$(dirname "${TMP}")" --no-same-owner --no-same-permissions -zxpf -
 
 # 	sed -i 's/1\.2\.6\.6/1.2.6.7/' "${TMP}/VERSION"
