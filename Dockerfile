@@ -258,6 +258,7 @@ ENV MEMORY_LIMIT=512M
 ENV OPCACHE_MEMORY=128
 ENV UPLOAD_LIMIT=2048K
 ENV TZ=Europe/Madrid
+ENV PHP_FPM_LISTEN=""
 
 COPY rootfs/ /
 
@@ -278,12 +279,12 @@ RUN set -eux; \
         echo 'opcache.interned_strings_buffer=8'; \
         echo 'opcache.max_accelerated_files=4000'; \
         echo 'opcache.revalidate_freq=2'; \
-    } > $PHP_INI_DIR/conf.d/opcache-recommended.ini; \
+    } > $PHP_INI_DIR/conf.d/zz-opcache-recommended.ini; \
     \
     { \
         echo 'session.cookie_httponly=1'; \
         echo 'session.use_strict_mode=1'; \
-    } > $PHP_INI_DIR/conf.d/session-strict.ini; \
+    } > $PHP_INI_DIR/conf.d/zz-session-strict.ini; \
     \
     { \
         echo 'date.timezone = ${TZ}'; \
@@ -294,7 +295,7 @@ RUN set -eux; \
         echo 'memory_limit=${MEMORY_LIMIT}'; \
         echo 'post_max_size=${UPLOAD_LIMIT}'; \
         echo 'upload_max_filesize=${UPLOAD_LIMIT}'; \
-    } > $PHP_INI_DIR/conf.d/php-misc.ini; \
+    } > $PHP_INI_DIR/conf.d/zz-php-misc.ini; \
     \
     { \
 		echo 'error_reporting = (E_ERROR | E_WARNING | E_PARSE | E_CORE_ERROR | E_CORE_WARNING | E_COMPILE_ERROR | E_COMPILE_WARNING | E_RECOVERABLE_ERROR) & ~E_NOTICE & ~E_DEPRECATED'; \
@@ -306,17 +307,22 @@ RUN set -eux; \
 		echo 'ignore_repeated_errors = On'; \
 		echo 'ignore_repeated_source = Off'; \
 		echo 'html_errors = Off'; \
-    } > $PHP_INI_DIR/conf.d/error-logging.ini;
+    } > $PHP_INI_DIR/conf.d/zz-error-logging.ini;
 
 RUN set -eux; \
-    if [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" = "true" ]; then \
-        ln -sf /dev/stdout /var/log/nginx/access.log; \
-        ln -sf /dev/stderr /var/log/nginx/error.log; \
-        if [ "${OS_VARIANT}" = "alpine" ]; then \
-            sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
-            sed -i 's/^\tinclude \/etc\/nginx\/http\.d\/\*\.conf;/\t#include \/etc\/nginx\/http\.d\/\*\.conf;\n\tinclude \/etc\/nginx\/sites-enabled\/\*;/' /etc/nginx/nginx.conf; \
+    if [ "$PHP_VARIANT" = "fpm" ]; then \
+        if [ "${WITH_NGINX}" = "true" ]; then \
+            ln -sf /dev/stdout /var/log/nginx/access.log; \
+            ln -sf /dev/stderr /var/log/nginx/error.log; \
+            if [ "${OS_VARIANT}" = "alpine" ]; then \
+                sed -i 's/^user nginx;/user www-data;/' /etc/nginx/nginx.conf; \
+                sed -i 's/^\tinclude \/etc\/nginx\/http\.d\/\*\.conf;/\t#include \/etc\/nginx\/http\.d\/\*\.conf;\n\tinclude \/etc\/nginx\/sites-enabled\/\*;/' /etc/nginx/nginx.conf; \
+            else \
+                mv /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
+            fi; \
+            export PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"; \
         else \
-            mv /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
+            export PHP_FPM_LISTEN="php-fpm:9000"; \
         fi; \
         { \
             echo '[global]'; \
@@ -335,7 +341,7 @@ RUN set -eux; \
             echo 'catch_workers_output = yes'; \
             echo 'decorate_workers_output = no'; \
             echo 'pm = ondemand'; \
-            echo 'pm.max_children = 10'; \
+            echo 'pm.max_children = 8'; \
             echo 'pm.process_idle_timeout = 10s'; \
             echo 'pm.max_requests = 500'; \
         } > /usr/local/etc/php-fpm.d/zz-socket.conf; \
@@ -384,7 +390,7 @@ RUN set -eux; \
             echo '    # Passa les peticions PHP al contenidor php-fpm pel port 9000'; \
             echo '    location ~ \.php$ {'; \
             echo '        try_files $uri =404;'; \
-            echo '        fastcgi_pass unix:/var/run/php-fpm.sock;'; \
+            echo '        fastcgi_pass ${PHP_FPM_LISTEN};'; \
             echo '        fastcgi_index index.php;'; \
             echo '        include fastcgi_params;'; \
             echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
@@ -399,12 +405,14 @@ RUN set -eux; \
         } > /etc/nginx/sites-available/default; \
         ln -sf /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default; \
         \
-        touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
-        touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx; \
-        touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx-php; \
-    elif [ "$PHP_VARIANT" = "fpm" ] && [ "${WITH_NGINX}" != "true" ]; then \
-        touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
-        touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
+        if [ "${WITH_NGINX}" = "true" ]; then \
+            touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
+            touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx; \
+            touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx-php; \
+        else \
+            touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
+            touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
+        fi; \
     fi;
 
 RUN set -eux; \
