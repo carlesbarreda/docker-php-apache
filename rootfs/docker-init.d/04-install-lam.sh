@@ -54,7 +54,7 @@ location ^~ /lam/ {
     # Executem els fitxers PHP dins de l'alias
     # location ~ ^/lam/(.+\.php)\$ {
     #     alias /var/www/apps/lam/\$1;
-    #     fastcgi_pass unix:/var/run/php-fpm.sock;
+    #     fastcgi_pass \${php_fpm_listener};
     #     fastcgi_index index.php;
     #     include fastcgi_params;
     #     fastcgi_param SCRIPT_FILENAME \$request_filename;
@@ -63,7 +63,7 @@ location ^~ /lam/ {
 
 		location ~ \.php\$ {
 				fastcgi_split_path_info ^(.+\.php)(/.+)\$;
-				fastcgi_pass unix:/var/run/php-fpm.sock;
+				fastcgi_pass \${php_fpm_listener};
 				fastcgi_index index.php;
 				fastcgi_param SCRIPT_FILENAME \$request_filename;
 				include fastcgi_params;

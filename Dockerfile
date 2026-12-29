@@ -396,6 +396,8 @@ RUN set -eux; \
             echo '    # Límit de pujada coherent amb UPLOAD_LIMIT de PHP'; \
             echo '    client_max_body_size 2M;'; \
             echo ''; \
+            echo "    set php_fpm_listener ${PHP_FPM_LISTEN};"; \
+            echo ''; \
             echo '    # Carreguem la configuració modular'; \
             echo '    include /etc/nginx/apps-enabled/*.conf;'; \
             echo ''; \
@@ -406,7 +408,7 @@ RUN set -eux; \
             echo '    # Passa les peticions PHP al contenidor php-fpm pel port 9000'; \
             echo '    location ~ \.php$ {'; \
             echo '        try_files $uri =404;'; \
-            echo '        fastcgi_pass ${PHP_FPM_LISTEN};'; \
+            echo '        fastcgi_pass ${php_fpm_listener};'; \
             echo '        fastcgi_index index.php;'; \
             echo '        include fastcgi_params;'; \
             echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \
