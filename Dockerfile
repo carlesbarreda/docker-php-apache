@@ -310,12 +310,15 @@ RUN set -eux; \
     } > $PHP_INI_DIR/conf.d/zz-error-logging.ini;
 
 RUN set -eux; \
+    \
+    mkdir -p /etc/profile.d; \
     { \
         echo '#!/usr/bin/env sh'; \
         echo ''; \
         echo 'set -eux'; \
         echo ''; \
     } > /etc/profile.d/custom_env.sh; \
+    chmod +x /etc/profile.d/custom_env.sh; \
     \
     if [ "$PHP_VARIANT" = "fpm" ]; then \
         if [ "${WITH_NGINX}" = "true" ]; then \
@@ -328,8 +331,10 @@ RUN set -eux; \
                 mv /etc/nginx/sites-available/default /etc/nginx/sites-available/default.dist; \
             fi; \
             export PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"; \
+            echo -e '\nexport PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"'; >> /etc/profile.d/custom_env.sh; \
         else \
             export PHP_FPM_LISTEN="php-fpm:9000"; \
+            echo -e '\nexport PHP_FPM_LISTEN="php-fpm:9000"'; >> /etc/profile.d/custom_env.sh; \
         fi; \
         { \
             echo '[global]'; \
@@ -420,17 +425,9 @@ RUN set -eux; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx-php; \
-            { \
-                echo ''; \
-                echo 'export PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"'; \
-            } >> /etc/profile.d/custom_env.sh; \
         else \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
-            { \
-                echo ''; \
-                echo 'export PHP_FPM_LISTEN="php-fpm:9000"'; \
-            } >> /etc/profile.d/custom_env.sh; \
         fi; \
     fi;
 
