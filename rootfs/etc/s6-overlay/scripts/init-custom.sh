@@ -1,5 +1,6 @@
-#!/bin/sh
+#!/usr/bin/env sh
 
+#set -eux
 set -eu
 
 PUID="${PUID:-$(id -u www-data)}"

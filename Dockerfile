@@ -258,7 +258,7 @@ ENV MEMORY_LIMIT=512M
 ENV OPCACHE_MEMORY=128
 ENV UPLOAD_LIMIT=2048K
 ENV TZ=Europe/Madrid
-ENV PHP_FPM_LISTEN=""
+ENV PHP_FPM_LISTEN="php-fpm:9000"
 
 COPY rootfs/ /
 
@@ -310,6 +310,12 @@ RUN set -eux; \
     } > $PHP_INI_DIR/conf.d/zz-error-logging.ini;
 
 RUN set -eux; \
+    { \
+        echo '#!/usr/bin/env sh'; \
+        echo ''; \
+        echo 'set -eux'; \
+        echo ''; \
+    } > /etc/profile.d/custom_env.sh; \
     if [ "$PHP_VARIANT" = "fpm" ]; then \
         if [ "${WITH_NGINX}" = "true" ]; then \
             ln -sf /dev/stdout /var/log/nginx/access.log; \
@@ -332,10 +338,14 @@ RUN set -eux; \
             echo '[www]'; \
             echo 'user = www-data'; \
             echo 'group = www-data'; \
-            echo 'listen = /var/run/php-fpm.sock'; \
-            echo 'listen.owner = www-data'; \
-            echo 'listen.group = www-data'; \
-            echo 'listen.mode = 0660'; \
+            if [ "${WITH_NGINX}" = "true" ]; then \
+                echo 'listen = /var/run/php-fpm.sock'; \
+                echo 'listen.owner = www-data'; \
+                echo 'listen.group = www-data'; \
+                echo 'listen.mode = 0660'; \
+            else \
+                echo 'listen = 9000'; \
+            fi; \
             echo 'access.log = /proc/self/fd/2'; \
             echo 'clear_env = no'; \
             echo 'catch_workers_output = yes'; \
@@ -409,9 +419,17 @@ RUN set -eux; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/nginx-php; \
+            { \
+                echo ''; \
+                echo 'export PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"'; \
+            } > /etc/profile.d/custom_env.sh; \
         else \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
+            { \
+                echo ''; \
+                echo 'export PHP_FPM_LISTEN="php-fpm:9000"'; \
+            } > /etc/profile.d/custom_env.sh; \
         fi; \
     fi;
 
