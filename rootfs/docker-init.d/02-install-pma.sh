@@ -55,7 +55,7 @@ location ^~ /pma/ {
     # Executem els fitxers PHP dins de l'alias
     location ~ ^/pma/(.+\.php)\$ {
         alias /var/www/apps/pma/\$1;
-        fastcgi_pass \${php_fpm_listener};
+        fastcgi_pass \$php_fpm_listener;
         fastcgi_index index.php;
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME \$request_filename;

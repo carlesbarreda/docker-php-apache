@@ -63,7 +63,7 @@ location ^~ /lam/ {
 
 		location ~ \.php\$ {
 				fastcgi_split_path_info ^(.+\.php)(/.+)\$;
-				fastcgi_pass \${php_fpm_listener};
+				fastcgi_pass \$php_fpm_listener;
 				fastcgi_index index.php;
 				fastcgi_param SCRIPT_FILENAME \$request_filename;
 				include fastcgi_params;

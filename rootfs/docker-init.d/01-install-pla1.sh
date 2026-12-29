@@ -57,7 +57,7 @@ location ^~ /pla1/ {
     # Executem els fitxers PHP dins de l'alias
     location ~ ^/pla1/(.+\.php)\$ {
         alias /var/www/apps/pla1/htdocs/\$1;
-        fastcgi_pass \${php_fpm_listener};
+        fastcgi_pass \$php_fpm_listener;
         fastcgi_index index.php;
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME \$request_filename;

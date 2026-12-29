@@ -408,7 +408,7 @@ RUN set -eux; \
             echo '    # Passa les peticions PHP al contenidor php-fpm pel port 9000'; \
             echo '    location ~ \.php$ {'; \
             echo '        try_files $uri =404;'; \
-            echo '        fastcgi_pass ${php_fpm_listener};'; \
+            echo '        fastcgi_pass $php_fpm_listener;'; \
             echo '        fastcgi_index index.php;'; \
             echo '        include fastcgi_params;'; \
             echo '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;'; \

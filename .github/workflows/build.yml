@@ -33,21 +33,21 @@ jobs:
         #   tag_variant: apache-bookworm
         #   with_nginx: false
         # # - fpm-bookworm -
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
-        #   with_nginx: false
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
-        #   with_nginx: false
-        # - php: "8.4"
-        #   variant: fpm
-        #   os_variant: bookworm
-        #   tag_variant: fpm-bookworm
-        #   with_nginx: false
+        - php: "8.2"
+          variant: fpm
+          os_variant: bookworm
+          tag_variant: fpm-bookworm
+          with_nginx: false
+        - php: "8.3"
+          variant: fpm
+          os_variant: bookworm
+          tag_variant: fpm-bookworm
+          with_nginx: false
+        - php: "8.4"
+          variant: fpm
+          os_variant: bookworm
+          tag_variant: fpm-bookworm
+          with_nginx: false
         # # - nginx-bookworm -
         - php: "8.2"
           variant: fpm
@@ -81,21 +81,21 @@ jobs:
         #   tag_variant: apache-trixie
         #   with_nginx: false
         # # - fpm-trixie -
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: trixie
-        #   tag_variant: fpm-trixie
-        #   with_nginx: false
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: trixie
-        #   tag_variant: fpm-trixie
-        #   with_nginx: false
-        # - php: "8.4"
-        #   variant: fpm
-        #   os_variant: trixie
-        #   tag_variant: fpm-trixie
-        #   with_nginx: false
+        - php: "8.2"
+          variant: fpm
+          os_variant: trixie
+          tag_variant: fpm-trixie
+          with_nginx: false
+        - php: "8.3"
+          variant: fpm
+          os_variant: trixie
+          tag_variant: fpm-trixie
+          with_nginx: false
+        - php: "8.4"
+          variant: fpm
+          os_variant: trixie
+          tag_variant: fpm-trixie
+          with_nginx: false
         # # - nginx-trixie -
         - php: "8.2"
           variant: fpm
@@ -113,21 +113,21 @@ jobs:
           tag_variant: nginx-trixie
           with_nginx: true
         # # - fpm-alpine -
-        # - php: "8.2"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: fpm-alpine
-        #   with_nginx: false
-        # - php: "8.3"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: fpm-alpine
-        #   with_nginx: false
-        # - php: "8.4"
-        #   variant: fpm
-        #   os_variant: alpine
-        #   tag_variant: fpm-alpine
-        #   with_nginx: false
+        - php: "8.2"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
+        - php: "8.3"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
+        - php: "8.4"
+          variant: fpm
+          os_variant: alpine
+          tag_variant: fpm-alpine
+          with_nginx: false
         # # - nginx-alpine -
         - php: "8.2"
           variant: fpm
