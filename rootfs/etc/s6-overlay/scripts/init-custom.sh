@@ -3,6 +3,8 @@
 #set -eux
 set -eu
 
+[ -f /etc/profile.d/custom_env.sh ] && . /etc/profile.d/custom_env.sh
+
 PUID="${PUID:-$(id -u www-data)}"
 PGID="${PGID:-$(id -g www-data)}"
 

@@ -316,6 +316,7 @@ RUN set -eux; \
         echo 'set -eux'; \
         echo ''; \
     } > /etc/profile.d/custom_env.sh; \
+    \
     if [ "$PHP_VARIANT" = "fpm" ]; then \
         if [ "${WITH_NGINX}" = "true" ]; then \
             ln -sf /dev/stdout /var/log/nginx/access.log; \
@@ -422,14 +423,14 @@ RUN set -eux; \
             { \
                 echo ''; \
                 echo 'export PHP_FPM_LISTEN="unix:/var/run/php-fpm.sock"'; \
-            } > /etc/profile.d/custom_env.sh; \
+            } >> /etc/profile.d/custom_env.sh; \
         else \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/init-custom; \
             touch /etc/s6-overlay/user-bundles.d/user/contents.d/php-fpm; \
             { \
                 echo ''; \
                 echo 'export PHP_FPM_LISTEN="php-fpm:9000"'; \
-            } > /etc/profile.d/custom_env.sh; \
+            } >> /etc/profile.d/custom_env.sh; \
         fi; \
     fi;
 
